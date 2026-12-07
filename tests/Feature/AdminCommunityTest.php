@@ -6,6 +6,7 @@ use App\Models\CommunityComment;
 use App\Models\CommunityPost;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AdminCommunityTest extends TestCase
@@ -70,6 +71,7 @@ class AdminCommunityTest extends TestCase
 
     public function test_admin_deletes_post(): void
     {
+        Storage::fake('public');
         $post = CommunityPost::factory()->create();
 
         $this->actingAs($this->admin())->delete(route('admin.community.destroy', $post))->assertRedirect(route('admin.community.index'));

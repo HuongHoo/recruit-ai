@@ -44,7 +44,7 @@ class UpdateProfileRequest extends FormRequest
             'headline' => ['nullable', 'string', 'max:150'],
             'summary' => ['nullable', 'string', 'max:3000'],
             'desired_salary_min' => ['nullable', 'integer', 'min:0', 'max:1000'],
-            'desired_salary_max' => ['nullable', 'integer', 'min:0', 'max:1000', 'gte:desired_salary_min'],
+            'desired_salary_max' => ['nullable', 'integer', 'min:0', 'max:1000', Rule::when($this->filled('desired_salary_min'), ['gte:desired_salary_min'])],
             'desired_locations' => ['array', 'max:5'],
             'desired_locations.*' => ['string', Rule::in(config('recruitment.locations'))],
             'skills' => ['array', 'max:30'],

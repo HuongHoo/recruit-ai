@@ -2,6 +2,8 @@
 
 use App\Http\Middleware\EnsureCompanyIsVerified;
 use App\Http\Middleware\EnsureUserHasRole;
+use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,11 +16,18 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Behind a tunnel/reverse proxy (ngrok, hosting load balancer) HTTPS is terminated upstream; trust its
-        // X-Forwarded-* headers so generated URLs (incl. the Google OAuth callback) use the public https host.
-        $middleware->trustProxies(at: '*');
+        // Trust only proxies configured in config/trustedproxy.php (TRUSTED_PROXIES) and never trust X-Forwarded-Host.
+        $middleware->trustProxies(
+            at: [],
+            headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO | Request::HEADER_X_FORWARDED_PORT,
+        );
+
+        $middleware->web(append: [
+            SecurityHeaders::class,
+        ]);
 
         $middleware->alias([
+            'active' => EnsureUserIsActive::class,
             'role' => EnsureUserHasRole::class,
             'company.verified' => EnsureCompanyIsVerified::class,
         ]);

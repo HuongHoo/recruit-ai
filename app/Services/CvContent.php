@@ -24,10 +24,10 @@ class CvContent
      *
      * @throws AiServiceException
      */
-    public function parts(Cv $cv): array
+    public function parts(Cv $cv, ?string $onlineText = null): array
     {
         if ($cv->isOnline()) {
-            return [['text' => "=== CV ỨNG VIÊN ===\n".$this->onlineText($cv)]];
+            return [['text' => "=== CV ỨNG VIÊN ===\n".($onlineText ?? $this->onlineText($cv))]];
         }
 
         if (! $cv->isPdf()) {

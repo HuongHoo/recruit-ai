@@ -50,14 +50,33 @@ class KpiController extends Controller
         // The team is currently the employer account itself; the table is built per member to allow more later.
         $members = collect([$request->user()]);
 
-        $rows = $members->map(fn (User $member) => [
-            'member' => $member,
-            'totals' => $this->metrics($member, $from, $to),
-            'breakdown' => $this->buckets($period, $from, $to)->map(fn (array $bucket) => [
-                'label' => $bucket['label'],
-                'values' => $this->metrics($member, $bucket['from'], $bucket['to']),
-            ]),
-        ]);
+        $rows = $members->map(function (User $member) use ($period, $from, $to): array {
+            $jobDates = $member->jobPosts()
+                ->whereBetween('created_at', [$from, $to])
+                ->get(['created_at'])
+                ->pluck('created_at');
+
+            $apps = Application::query()
+                ->whereRelation('jobPost', 'user_id', $member->id)
+                ->where(fn ($q) => $q->whereBetween('created_at', [$from, $to])->orWhereBetween('status_changed_at', [$from, $to]))
+                ->get(['status', 'created_at', 'status_changed_at']);
+
+            $interviewDates = Interview::query()
+                ->ownedBy($member)
+                ->where('status', '!=', InterviewStatus::Cancelled)
+                ->whereBetween('scheduled_at', [$from, $to])
+                ->get(['scheduled_at'])
+                ->pluck('scheduled_at');
+
+            return [
+                'member' => $member,
+                'totals' => $this->metricsFrom($from, $to, $jobDates, $apps, $interviewDates),
+                'breakdown' => $this->buckets($period, $from, $to)->map(fn (array $bucket) => [
+                    'label' => $bucket['label'],
+                    'values' => $this->metricsFrom($bucket['from'], $bucket['to'], $jobDates, $apps, $interviewDates),
+                ]),
+            ];
+        });
 
         $team = collect(array_keys(self::METRICS))->mapWithKeys(fn (string $key) => [$key => $rows->sum(fn ($row) => $row['totals'][$key])]);
 
@@ -75,21 +94,21 @@ class KpiController extends Controller
     }
 
     /**
+     * @param  Collection<int, Carbon>  $jobDates
+     * @param  Collection<int, Application>  $apps
+     * @param  Collection<int, Carbon>  $interviewDates
      * @return array<string, int>
      */
-    private function metrics(User $member, Carbon $from, Carbon $to): array
+    private function metricsFrom(Carbon $from, Carbon $to, Collection $jobDates, Collection $apps, Collection $interviewDates): array
     {
-        $applications = Application::query()->whereRelation('jobPost', 'user_id', $member->id);
-        $statusChanged = fn (ApplicationStatus $status) => (clone $applications)
-            ->where('status', $status)->whereBetween('status_changed_at', [$from, $to])->count();
+        $between = fn (?Carbon $dt): bool => $dt !== null && $dt->betweenIncluded($from, $to);
 
         return [
-            'jobs' => $member->jobPosts()->whereBetween('created_at', [$from, $to])->count(),
-            'applications' => (clone $applications)->whereBetween('created_at', [$from, $to])->count(),
-            'interviews' => Interview::query()->ownedBy($member)->where('status', '!=', InterviewStatus::Cancelled)
-                ->whereBetween('scheduled_at', [$from, $to])->count(),
-            'passed' => $statusChanged(ApplicationStatus::Passed),
-            'rejected' => $statusChanged(ApplicationStatus::Rejected),
+            'jobs' => $jobDates->filter($between)->count(),
+            'applications' => $apps->filter(fn (Application $a): bool => $between($a->created_at))->count(),
+            'interviews' => $interviewDates->filter($between)->count(),
+            'passed' => $apps->filter(fn (Application $a): bool => $a->status === ApplicationStatus::Passed && $between($a->status_changed_at))->count(),
+            'rejected' => $apps->filter(fn (Application $a): bool => $a->status === ApplicationStatus::Rejected && $between($a->status_changed_at))->count(),
         ];
     }
 

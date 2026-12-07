@@ -18,9 +18,16 @@
                     <input id="title" name="title" value="{{ old('title', $job->title) }}" required placeholder="VD: Lập trình viên PHP / Laravel" class="form-input">
                     @error('title') <p class="form-error">{{ $message }}</p> @enderror
                 </div>
+                @php $isAgency = auth()->user()?->company?->business_model === 'agency'; @endphp
                 <div class="sm:col-span-2">
                     <label for="company_name" class="form-label">Tên công ty <span class="text-red-500">*</span></label>
-                    <input id="company_name" name="company_name" value="{{ old('company_name', $job->company_name) }}" required class="form-input">
+                    <input id="company_name" name="company_name"
+                           value="{{ $isAgency ? old('company_name', $job->company_name) : (auth()->user()?->company?->name ?? $job->company_name) }}"
+                           @if ($isAgency) required @else readonly @endif
+                           class="{{ $isAgency ? 'form-input' : 'form-input bg-slate-50 text-slate-600' }}">
+                    @unless ($isAgency)
+                        <p class="mt-1 text-xs text-slate-400">Tên công ty hiển thị theo hồ sơ doanh nghiệp đã xác thực.</p>
+                    @endunless
                     @error('company_name') <p class="form-error">{{ $message }}</p> @enderror
                 </div>
                 <div>

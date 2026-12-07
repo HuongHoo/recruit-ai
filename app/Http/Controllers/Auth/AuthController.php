@@ -34,18 +34,25 @@ class AuthController extends Controller
         ]);
 
         $throttleKey = Str::lower($credentials['email']).'|'.$request->ip();
-        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+        $emailThrottleKey = 'login-email:'.Str::lower($credentials['email']);
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 5) || RateLimiter::tooManyAttempts($emailThrottleKey, 15)) {
+            $seconds = max(RateLimiter::availableIn($throttleKey), RateLimiter::availableIn($emailThrottleKey));
+
             throw ValidationException::withMessages([
-                'email' => 'Đăng nhập sai quá nhiều lần. Thử lại sau '.RateLimiter::availableIn($throttleKey).' giây.',
+                'email' => "Đăng nhập sai quá nhiều lần. Thử lại sau {$seconds} giây.",
             ]);
         }
 
+        // TODO(security): Consider optional TOTP/WebAuthn MFA and Password::uncompromised() checks when external network access is guaranteed.
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             RateLimiter::hit($throttleKey, 60);
+            RateLimiter::hit($emailThrottleKey, 900);
             throw ValidationException::withMessages(['email' => 'Email hoặc mật khẩu không đúng.']);
         }
 
         RateLimiter::clear($throttleKey);
+        RateLimiter::clear($emailThrottleKey);
 
         $user = Auth::user();
 

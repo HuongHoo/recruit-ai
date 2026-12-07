@@ -26,10 +26,4 @@ enum UserRole: string
             self::Admin => 'admin.dashboard',
         };
     }
-
-    /** Roles a visitor may pick when self-registering (never Admin). */
-    public static function registrable(): array
-    {
-        return [self::Candidate, self::Employer];
-    }
 }

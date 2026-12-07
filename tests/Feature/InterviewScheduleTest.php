@@ -33,6 +33,7 @@ class InterviewScheduleTest extends TestCase
 
     public function test_employer_schedules_interview_and_candidate_is_notified(): void
     {
+        $this->travelTo('2026-06-10 10:00:00');
         Notification::fake();
         $application = $this->ownApplication();
         $when = now()->addDays(3)->setTime(14, 30);

@@ -15,6 +15,7 @@ class NotificationController extends Controller
     {
         return view('notifications.index', [
             'notifications' => $request->user()->notifications()->paginate(15),
+            'hasUnread' => $request->user()->unreadNotifications()->exists(),
         ]);
     }
 
@@ -27,9 +28,16 @@ class NotificationController extends Controller
         $notification->markAsRead();
 
         $url = $notification->data['url'] ?? null;
+        $root = rtrim(url('/'), '/');
 
-        // Only follow links back into this site.
-        return is_string($url) && str_starts_with($url, url('/'))
+        // Only follow safe relative paths or links sharing the exact origin.
+        $isSafeLocal = is_string($url) && (
+            (str_starts_with($url, '/') && ! str_starts_with($url, '//') && ! str_starts_with($url, '/\\'))
+            || $url === $root
+            || str_starts_with($url, $root.'/')
+        );
+
+        return $isSafeLocal
             ? redirect()->to($url)
             : redirect()->route('notifications.index');
     }

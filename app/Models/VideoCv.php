@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -44,20 +45,24 @@ class VideoCv extends Model
             return $existing;
         }
 
-        return DB::transaction(function () use ($user): self {
-            $videoCv = new self([
-                'full_name' => $user->name,
-                'position' => $user->profile()->headline,
-            ]);
-            $videoCv->user()->associate($user);
-            $videoCv->save();
+        try {
+            return DB::transaction(function () use ($user): self {
+                $videoCv = new self([
+                    'full_name' => $user->name,
+                    'position' => $user->profile()->headline,
+                ]);
+                $videoCv->user()->associate($user);
+                $videoCv->save();
 
-            foreach (config('recruitment.video_cv.default_questions') as $i => $item) {
-                $videoCv->answers()->create(['position' => $i + 1, 'question' => $item['question']]);
-            }
+                foreach (config('recruitment.video_cv.default_questions') as $i => $item) {
+                    $videoCv->answers()->create(['position' => $i + 1, 'question' => $item['question']]);
+                }
 
-            return $videoCv;
-        });
+                return $videoCv;
+            });
+        } catch (UniqueConstraintViolationException) {
+            return $user->videoCv()->firstOrFail();
+        }
     }
 
     /**

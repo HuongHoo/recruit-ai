@@ -5,7 +5,7 @@
     <section class="mx-auto max-w-3xl px-4 py-10 sm:px-6">
         <div class="flex items-center justify-between">
             <h1 class="text-2xl font-bold text-slate-900">Thông báo</h1>
-            @if (auth()->user()->unreadNotifications()->exists())
+            @if ($hasUnread)
                 <form method="POST" action="{{ route('notifications.read-all') }}">
                     @csrf
                     <button class="text-sm font-semibold text-blue-700 hover:text-blue-800">Đánh dấu tất cả đã đọc</button>

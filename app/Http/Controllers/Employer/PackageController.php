@@ -108,6 +108,7 @@ class PackageController extends Controller
     {
         $user = $request->user();
         abort_unless($package->user_id === $user->id, 404);
+        abort_unless($user->hasVerifiedCompany(), 403);
         abort_if($package->activated_at !== null || $package->order->status !== OrderStatus::Paid, 422);
 
         $validated = $request->validate([

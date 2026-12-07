@@ -56,7 +56,7 @@ Route::get('/tao-cv', CvBuilderLandingController::class)->name('cv-builder');
 Route::get('/video-cv', VideoCvLandingController::class)->name('video-cv');
 
 // Video CV share links: viewable by anyone holding the link until the candidate revokes it.
-Route::prefix('/v/{token}')->where(['token' => '[A-Za-z0-9]{32}'])->name('video-cv.public')->group(function () {
+Route::prefix('/v/{token}')->where(['token' => '[A-Za-z0-9]{32}'])->middleware('throttle:60,1')->name('video-cv.public')->group(function () {
     Route::get('/', [VideoCvPublicController::class, 'show'])->name('');
     Route::get('/answers/{answer}', [VideoCvPublicController::class, 'answer'])->name('.answer');
     Route::get('/photo', [VideoCvPublicController::class, 'photo'])->name('.photo');
@@ -81,7 +81,7 @@ Route::prefix('/cong-dong')->name('community.')->group(function () {
         Route::get('/tao', [CommunityPostController::class, 'create'])->name('create');
         Route::post('/', [CommunityPostController::class, 'store'])->middleware('throttle:5,1')->name('store');
         Route::get('/{post}/sua', [CommunityPostController::class, 'edit'])->whereNumber('post')->name('edit');
-        Route::put('/{post}', [CommunityPostController::class, 'update'])->whereNumber('post')->name('update');
+        Route::put('/{post}', [CommunityPostController::class, 'update'])->whereNumber('post')->middleware('throttle:10,1')->name('update');
         Route::delete('/{post}', [CommunityPostController::class, 'destroy'])->whereNumber('post')->name('destroy');
 
         Route::post('/{post}/binh-luan', [CommunityCommentController::class, 'store'])->whereNumber('post')->middleware('throttle:20,1')->name('comments.store');
@@ -103,8 +103,8 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
     Route::post('/register/employer', [AuthController::class, 'registerEmployer'])->middleware('throttle:10,1')->name('register.employer');
 
-    Route::get('/auth/{provider}', [SocialAuthController::class, 'redirect'])->name('auth.social');
-    Route::get('/auth/{provider}/callback', [SocialAuthController::class, 'callback'])->name('auth.social.callback');
+    Route::get('/auth/{provider}', [SocialAuthController::class, 'redirect'])->middleware('throttle:20,1')->name('auth.social');
+    Route::get('/auth/{provider}/callback', [SocialAuthController::class, 'callback'])->middleware('throttle:20,1')->name('auth.social.callback');
 
     Route::get('/forgot-password', [PasswordResetController::class, 'create'])->name('password.request');
     Route::post('/forgot-password', [PasswordResetController::class, 'store'])->middleware('throttle:5,1')->name('password.email');
@@ -112,7 +112,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/reset-password', [PasswordResetController::class, 'update'])->middleware('throttle:10,1')->name('password.update');
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     Route::get('/thong-bao', [NotificationController::class, 'index'])->name('notifications.index');
@@ -132,12 +132,13 @@ Route::middleware(['auth', 'role:candidate'])->prefix('candidate')->name('candid
     Route::resource('educations', EducationController::class)->except(['index', 'show']);
     Route::resource('experiences', ExperienceController::class)->except(['index', 'show']);
 
-    Route::post('/cvs/upload', [CvController::class, 'upload'])->name('cvs.upload');
+    Route::post('/cvs/upload', [CvController::class, 'upload'])->middleware('throttle:30,1')->name('cvs.upload');
     Route::post('/cvs/preview', [CvController::class, 'preview'])->name('cvs.preview')->middleware('throttle:120,1');
     Route::get('/cvs/{cv}/download', [CvController::class, 'download'])->name('cvs.download');
     Route::patch('/cvs/{cv}/default', [CvController::class, 'makeDefault'])->name('cvs.default');
     Route::patch('/cvs/{cv}/template', [CvController::class, 'applyTemplate'])->name('cvs.template');
-    Route::resource('cvs', CvController::class);
+    Route::post('/cvs', [CvController::class, 'store'])->middleware('throttle:30,1')->name('cvs.store');
+    Route::resource('cvs', CvController::class)->except(['store']);
 
     Route::get('/saved-jobs', [SavedJobController::class, 'index'])->name('saved-jobs.index');
     Route::post('/jobs/{job}/save', [SavedJobController::class, 'store'])->name('saved-jobs.store');
@@ -167,7 +168,7 @@ Route::middleware(['auth', 'role:candidate'])->prefix('candidate')->name('candid
     Route::post('/video-cv/answers/{answer}', [VideoCvController::class, 'storeAnswer'])->name('video-cv.answers.store')->middleware('throttle:30,1');
     Route::delete('/video-cv/answers/{answer}', [VideoCvController::class, 'destroyAnswer'])->name('video-cv.answers.destroy');
     Route::get('/video-cv/answers/{answer}/file', [VideoCvController::class, 'answerFile'])->name('video-cv.answers.file');
-    Route::put('/video-cv/info', [VideoCvController::class, 'updateInfo'])->name('video-cv.info');
+    Route::put('/video-cv/info', [VideoCvController::class, 'updateInfo'])->middleware('throttle:20,1')->name('video-cv.info');
     Route::get('/video-cv/photo', [VideoCvController::class, 'photo'])->name('video-cv.photo');
     Route::get('/video-cv/preview', [VideoCvController::class, 'preview'])->name('video-cv.preview');
     Route::post('/video-cv/share', [VideoCvController::class, 'share'])->name('video-cv.share');
@@ -183,7 +184,7 @@ Route::middleware(['auth', 'role:employer'])->prefix('employer')->name('employer
 
     Route::view('/settings', 'employer.settings')->name('settings');
     Route::get('/company', [CompanyController::class, 'edit'])->name('company.edit');
-    Route::put('/company', [CompanyController::class, 'update'])->name('company.update');
+    Route::put('/company', [CompanyController::class, 'update'])->middleware('throttle:20,1')->name('company.update');
 
     // Only verified companies may publish or change job posts.
     Route::resource('jobs', JobPostController::class)->only(['create', 'store', 'edit', 'update'])->middleware('company.verified');
@@ -205,7 +206,7 @@ Route::middleware(['auth', 'role:employer'])->prefix('employer')->name('employer
     Route::get('/orders/{order}', [PackageController::class, 'order'])->name('orders.show');
     Route::patch('/orders/{order}/cancel', [PackageController::class, 'cancel'])->name('orders.cancel');
     Route::get('/purchased', [PackageController::class, 'purchased'])->name('purchased.index');
-    Route::post('/purchased/{package}/activate', [PackageController::class, 'activate'])->name('purchased.activate');
+    Route::post('/purchased/{package}/activate', [PackageController::class, 'activate'])->middleware('throttle:10,1')->name('purchased.activate');
 
     Route::get('/interviews', [InterviewController::class, 'index'])->name('interviews.index');
     Route::post('/interviews', [InterviewController::class, 'store'])->name('interviews.store');

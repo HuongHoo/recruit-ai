@@ -52,7 +52,7 @@ return [
         // Text-to-speech models for the mock interviewer's voice, tried in order. Each model has
         // its own rate limit, so a busy (429) model hands over to the next one.
         'tts_models' => env('GEMINI_TTS_MODELS', 'gemini-3.8-flash-tts,gemini-3.8-flash-lite-tts,gemini-3.1-flash-tts-preview,gemini-2.5-flash-preview-tts,gemini-2.5-pro-preview-tts'),
-        'tts_timeout' => (int) env('GEMINI_TTS_TIMEOUT', 30),
+        'tts_timeout' => (int) env('GEMINI_TTS_TIMEOUT', 15),
     ],
 
 ];

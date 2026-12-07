@@ -45,6 +45,10 @@ class CompanyController extends Controller
             || ($company->status === CompanyStatus::Verified && $company->isDirty(['name', 'website']));
         $company->save();
 
+        if ($company->business_model !== 'agency') {
+            $user->jobPosts()->update(['company_name' => $company->name]);
+        }
+
         if (isset($oldLogo)) {
             Storage::disk('public')->delete($oldLogo);
         }

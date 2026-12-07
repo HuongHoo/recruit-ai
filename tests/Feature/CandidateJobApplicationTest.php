@@ -128,14 +128,14 @@ class CandidateJobApplicationTest extends TestCase
     public function test_job_alert_command_emails_only_new_matching_jobs(): void
     {
         Notification::fake();
-        $this->travelTo(now()->subDay());
+        $this->travelTo('2026-06-14 10:00:00');
         $alert = JobAlert::factory()->create(['keyword' => 'Laravel']);
         $inactiveAlert = JobAlert::factory()->inactive()->create();
-        JobPost::factory()->create(['title' => 'Laravel cũ']);
-        $this->travelBack();
+        JobPost::factory()->create(['title' => 'Laravel cũ', 'description' => 'Phát triển web Laravel.']);
+        $this->travelTo('2026-06-15 10:00:00');
 
-        JobPost::factory()->create(['title' => 'Laravel mới']);
-        JobPost::factory()->create(['title' => 'Kế toán mới']);
+        JobPost::factory()->create(['title' => 'Laravel mới', 'description' => 'Phát triển web Laravel.']);
+        JobPost::factory()->create(['title' => 'Kế toán mới', 'description' => 'Mô tả công việc kế toán tổng hợp.']);
 
         $this->artisan('job-alerts:send')->assertSuccessful();
 
@@ -145,5 +145,37 @@ class CandidateJobApplicationTest extends TestCase
 
         $this->artisan('job-alerts:send');
         Notification::assertSentToTimes($alert->user, NewJobsForAlert::class, 1);
+    }
+
+    public function test_related_job_cards_use_their_own_saved_state_on_job_detail_page(): void
+    {
+        $candidate = User::factory()->candidate()->create();
+        $mainJob = JobPost::factory()->create(['category' => 'Công nghệ thông tin', 'title' => 'Việc làm chính']);
+        $savedRelated = JobPost::factory()->create(['category' => 'Công nghệ thông tin', 'title' => 'Việc làm liên quan đã lưu']);
+        $unsavedRelated = JobPost::factory()->create(['category' => 'Công nghệ thông tin', 'title' => 'Việc làm liên quan chưa lưu']);
+
+        $candidate->savedJobs()->attach([$mainJob->id, $savedRelated->id]);
+
+        $html = $this->actingAs($candidate)
+            ->get(route('jobs.show', $mainJob))
+            ->assertOk()
+            ->assertSee('♥ Đã lưu — bỏ lưu')
+            ->getContent();
+
+        $this->assertMatchesRegularExpression(
+            '#action="'.preg_quote(route('candidate.saved-jobs.destroy', $savedRelated), '#').'".*?<input type="hidden" name="_method" value="DELETE">.*?aria-label="Bỏ lưu"#s',
+            $html
+        );
+        $this->assertMatchesRegularExpression(
+            '#action="'.preg_quote(route('candidate.saved-jobs.store', $unsavedRelated), '#').'"(?:(?!name="_method").)*?aria-label="Lưu việc làm"#s',
+            $html
+        );
+
+        auth()->logout();
+
+        $this->get(route('jobs.show', $mainJob))
+            ->assertOk()
+            ->assertDontSee('aria-label="Lưu việc làm"', false)
+            ->assertDontSee('aria-label="Bỏ lưu"', false);
     }
 }

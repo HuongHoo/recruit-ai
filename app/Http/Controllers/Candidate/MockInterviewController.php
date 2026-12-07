@@ -13,6 +13,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -98,6 +100,7 @@ class MockInterviewController extends Controller
     {
         Gate::authorize('view', $mockInterview);
 
+        $mockInterview->loadMissing(['user', 'jobPost']);
         $interviewer = $mockInterview->interviewer((string) $request->query('interviewer', ''));
         $text = $mockInterview->speechLine($interviewer, $line);
         abort_if(blank($text), 404);
@@ -117,16 +120,20 @@ class MockInterviewController extends Controller
     public function answer(Request $request, MockInterview $mockInterview): Response
     {
         Gate::authorize('update', $mockInterview);
-        abort_if($mockInterview->isCompleted(), 409);
 
         $validated = $request->validate([
             'index' => ['required', 'integer', 'min:0', 'max:'.(count($mockInterview->questions) - 1)],
             'answer' => ['nullable', 'string', 'max:'.config('recruitment.mock_interview.max_answer_chars')],
         ]);
 
-        $answers = $mockInterview->answers;
-        $answers[$validated['index']] = trim($validated['answer'] ?? '');
-        $mockInterview->update(['answers' => $answers]);
+        DB::transaction(function () use ($mockInterview, $validated): void {
+            $locked = MockInterview::query()->whereKey($mockInterview->id)->lockForUpdate()->firstOrFail();
+            abort_if($locked->isCompleted(), 409);
+
+            $answers = $locked->answers;
+            $answers[$validated['index']] = trim($validated['answer'] ?? '');
+            $locked->update(['answers' => $answers]);
+        });
 
         return response()->noContent();
     }
@@ -135,34 +142,45 @@ class MockInterviewController extends Controller
     {
         Gate::authorize('update', $mockInterview);
 
-        if ($mockInterview->isCompleted()) {
-            return redirect()->route('candidate.mock-interviews.show', $mockInterview);
+        $lock = Cache::lock("mock-finish:{$mockInterview->id}", 150);
+        if (! $lock->get()) {
+            return redirect()->route('candidate.mock-interviews.session', $mockInterview)
+                ->withErrors(['interview' => 'Bài phỏng vấn đang được chấm điểm, vui lòng đợi.']);
         }
-
-        // The page also posts every answer, in case an autosave request was lost.
-        $validated = $request->validate([
-            'answers' => ['nullable', 'array', 'max:'.count($mockInterview->questions)],
-            'answers.*' => ['nullable', 'string', 'max:'.config('recruitment.mock_interview.max_answer_chars')],
-        ]);
-
-        $answers = $mockInterview->answers;
-
-        foreach ($validated['answers'] ?? [] as $index => $answer) {
-            if (array_key_exists($index, $answers)) {
-                $answers[$index] = trim($answer ?? '');
-            }
-        }
-
-        $mockInterview->update(['answers' => $answers]);
 
         try {
-            $this->coach->evaluate($mockInterview);
-        } catch (AiServiceException $exception) {
-            return redirect()->route('candidate.mock-interviews.session', $mockInterview)
-                ->withErrors(['interview' => $exception->getMessage()]);
-        }
+            $mockInterview->refresh();
+            if ($mockInterview->isCompleted()) {
+                return redirect()->route('candidate.mock-interviews.show', $mockInterview);
+            }
 
-        return redirect()->route('candidate.mock-interviews.show', $mockInterview);
+            // The page also posts every answer, in case an autosave request was lost.
+            $validated = $request->validate([
+                'answers' => ['nullable', 'array', 'max:'.count($mockInterview->questions)],
+                'answers.*' => ['nullable', 'string', 'max:'.config('recruitment.mock_interview.max_answer_chars')],
+            ]);
+
+            $answers = $mockInterview->answers;
+
+            foreach ($validated['answers'] ?? [] as $index => $answer) {
+                if (array_key_exists($index, $answers)) {
+                    $answers[$index] = trim($answer ?? '');
+                }
+            }
+
+            $mockInterview->update(['answers' => $answers]);
+
+            try {
+                $this->coach->evaluate($mockInterview);
+            } catch (AiServiceException $exception) {
+                return redirect()->route('candidate.mock-interviews.session', $mockInterview)
+                    ->withErrors(['interview' => $exception->getMessage()]);
+            }
+
+            return redirect()->route('candidate.mock-interviews.show', $mockInterview);
+        } finally {
+            $lock->release();
+        }
     }
 
     /**

@@ -43,6 +43,7 @@ class CommunityCommentController extends Controller
 
         if ($request->expectsJson()) {
             $comment->load(['author', 'replyTo']);
+            $comment->setRelation('replies', collect());
 
             return response()->json([
                 'html' => view('community._comment', ['comment' => $comment, 'post' => $post, 'isReply' => $comment->parent_id !== null])->render(),

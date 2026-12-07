@@ -25,14 +25,16 @@ class CvMatchAnalyzer
      */
     public function analyze(Cv $cv, JobPost $job, bool $refresh = false): CvMatchAnalysis
     {
-        $hash = $this->sourceHash($cv, $job);
+        $onlineText = $cv->isOnline() ? $this->content->onlineText($cv) : null;
+        $jobText = $this->content->jobText($job);
+        $hash = $this->sourceHash($cv, $job, $onlineText, $jobText);
         $existing = CvMatchAnalysis::query()->where('cv_id', $cv->id)->where('job_post_id', $job->id)->first();
 
         if ($existing && ! $refresh && $existing->source_hash === $hash) {
             return $existing;
         }
 
-        $result = $this->callGemini($this->content->parts($cv), $this->content->jobText($job));
+        $result = $this->callGemini($this->content->parts($cv, $onlineText), $jobText);
 
         return CvMatchAnalysis::updateOrCreate(
             ['cv_id' => $cv->id, 'job_post_id' => $job->id],
@@ -53,9 +55,11 @@ class CvMatchAnalyzer
         return $this->content->supports($cv);
     }
 
-    private function sourceHash(Cv $cv, JobPost $job): string
+    private function sourceHash(Cv $cv, JobPost $job, ?string $onlineText = null, ?string $jobText = null): string
     {
-        return hash('sha256', $this->content->fingerprint($cv).'||'.$this->content->jobText($job));
+        $cvFingerprint = $cv->isOnline() ? ($onlineText ?? $this->content->onlineText($cv)) : $this->content->fingerprint($cv);
+
+        return hash('sha256', $cvFingerprint.'||'.($jobText ?? $this->content->jobText($job)));
     }
 
     /**
@@ -75,7 +79,7 @@ class CvMatchAnalyzer
         if (! isset($data['score'], $data['requirements']) || ! is_array($data['requirements'])) {
             Log::warning('Gemini CV match returned unexpected payload', ['data' => $data]);
 
-            throw new CvMatchException('AI trả về kết quả không hợp lệ. Vui lòng thử lại.');
+            throw new AiServiceException('AI trả về kết quả không hợp lệ. Vui lòng thử lại.');
         }
 
         return $this->normalize($data);

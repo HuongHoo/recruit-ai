@@ -85,6 +85,20 @@
                 <span class="hidden h-8 w-px bg-slate-200 lg:block"></span>
                 <a href="{{ $authUser ? route('home').'#nha-tuyen-dung' : route('register', ['role' => 'employer']) }}" class="hidden whitespace-nowrap text-slate-600 hover:text-blue-700 lg:block">Dành cho nhà tuyển dụng</a>
             @endif
+
+            <details data-dropdown class="relative md:hidden">
+                <summary class="grid size-10 cursor-pointer list-none place-items-center rounded-lg text-slate-600 hover:bg-slate-100 [&::-webkit-details-marker]:hidden" aria-label="Menu">
+                    <svg class="size-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </summary>
+                <nav class="absolute right-0 z-40 mt-2 w-60 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl shadow-slate-900/10" aria-label="Menu di động">
+                    @foreach ($mainNav as [$label, $url, $patterns])
+                        <a href="{{ $url }}" @class(['block rounded-lg px-3 py-2 font-medium hover:bg-slate-50', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs(...$patterns)])>{{ $label }}</a>
+                    @endforeach
+                    @guest
+                        <a href="{{ route('login') }}" class="mt-1 block border-t border-slate-100 px-3 pt-2.5 pb-1.5 font-semibold text-slate-700 hover:text-blue-700 sm:hidden">Đăng nhập</a>
+                    @endguest
+                </nav>
+            </details>
         </div>
     </div>
 </header>

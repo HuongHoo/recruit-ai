@@ -26,11 +26,7 @@ class PasswordResetController extends Controller
     {
         $request->validate(['email' => ['required', 'email']]);
 
-        $status = Password::sendResetLink($request->only('email'));
-
-        if ($status === Password::RESET_THROTTLED) {
-            return back()->withInput()->withErrors(['email' => 'Bạn vừa yêu cầu gần đây. Vui lòng đợi một chút rồi thử lại.']);
-        }
+        Password::sendResetLink($request->only('email'));
 
         return back()->with('status', 'Nếu email này đã đăng ký, chúng tôi đã gửi một liên kết đặt lại mật khẩu. Vui lòng kiểm tra hộp thư (cả mục Spam).');
     }

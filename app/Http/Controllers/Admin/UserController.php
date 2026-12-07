@@ -7,6 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -45,7 +47,16 @@ class UserController extends Controller
         }
 
         $user->is_active = ! $user->is_active;
+
+        if (! $user->is_active) {
+            $user->remember_token = Str::random(60);
+        }
+
         $user->save();
+
+        if (! $user->is_active && config('session.driver') === 'database') {
+            DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
+        }
 
         return back()->with('status', $user->is_active ? "Đã mở khóa tài khoản {$user->email}." : "Đã khóa tài khoản {$user->email}.");
     }

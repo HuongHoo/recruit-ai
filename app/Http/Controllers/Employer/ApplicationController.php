@@ -10,15 +10,12 @@ use App\Models\VideoCvAnswer;
 use App\Notifications\ApplicationStatusChanged;
 use App\Support\PrivateMedia;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ApplicationController extends Controller
 {
@@ -72,12 +69,12 @@ class ApplicationController extends Controller
             ->latest()
             ->paginate((int) ($filters['per_page'] ?? 20))->withQueryString();
 
-        // AI match scores the candidates generated for these jobs, keyed "userId-jobId".
+        // AI match scores the candidates generated for these exact submitted CVs, keyed "cvId-jobId".
         $matchScores = CvMatchAnalysis::query()
-            ->whereIn('user_id', $applications->pluck('user_id'))
-            ->whereIn('job_post_id', $applications->pluck('job_post_id'))
-            ->get(['user_id', 'job_post_id', 'score'])
-            ->mapWithKeys(fn (CvMatchAnalysis $m) => ["{$m->user_id}-{$m->job_post_id}" => $m->score]);
+            ->whereIn('cv_id', $applications->getCollection()->pluck('cv_id')->filter())
+            ->whereIn('job_post_id', $applications->getCollection()->pluck('job_post_id')->unique())
+            ->get(['cv_id', 'job_post_id', 'score'])
+            ->mapWithKeys(fn (CvMatchAnalysis $m) => ["{$m->cv_id}-{$m->job_post_id}" => $m->score]);
 
         return view('employer.applications.index', [
             'applications' => $applications,
@@ -170,31 +167,13 @@ class ApplicationController extends Controller
     /**
      * Shows the CV attached to the application (online CV preview or the uploaded file).
      */
-    public function cv(Application $application): View|StreamedResponse
+    public function cv(Application $application): View|BinaryFileResponse
     {
         Gate::authorize('update', $application);
 
         $cv = $application->cv;
         abort_if($cv === null, 404, 'Ứng viên đã xóa CV này.');
 
-        if (! $cv->isOnline()) {
-            /** @var FilesystemAdapter $disk */
-            $disk = Storage::disk('local');
-
-            return $disk->response($cv->file_path, $cv->original_name, [
-                'Content-Disposition' => ($cv->isPdf() ? 'inline' : 'attachment').'; filename="'.addslashes($cv->original_name).'"',
-            ]);
-        }
-
-        $user = $cv->user;
-
-        return view('candidate.cvs.show', [
-            'cv' => $cv,
-            'user' => $user,
-            'profile' => $user->profile(),
-            'educations' => $user->educations()->get(),
-            'experiences' => $user->experiences()->get(),
-            'backUrl' => route('employer.applications.show', $application),
-        ]);
+        return $cv->toResponse(route('employer.applications.show', $application));
     }
 }

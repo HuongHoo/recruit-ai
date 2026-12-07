@@ -52,7 +52,7 @@ class GoogleLoginTest extends TestCase
 
     public function test_failed_alert_email_does_not_block_login(): void
     {
-        config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => 'invalid.invalid', 'mail.mailers.smtp.port' => 1]);
+        Notification::shouldReceive('send')->once()->andThrow(new \RuntimeException('Mail transport down'));
         $this->fakeGoogleUser('google-8', 'offline@gmail.com');
 
         $this->get('/auth/google/callback')->assertRedirect('/');
