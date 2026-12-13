@@ -55,4 +55,9 @@ return [
         'tts_timeout' => (int) env('GEMINI_TTS_TIMEOUT', 15),
     ],
 
+    // SePay (sepay.vn) watches the bank account and calls /webhooks/sepay for each incoming transfer.
+    'sepay' => [
+        'webhook_key' => env('SEPAY_WEBHOOK_KEY'),
+    ],
+
 ];

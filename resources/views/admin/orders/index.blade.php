@@ -31,7 +31,12 @@
                             </td>
                             <td class="px-5 py-3">{{ $order->packages_count }}</td>
                             <td class="px-5 py-3 text-right font-semibold">{{ $money($order->total) }}</td>
-                            <td class="px-5 py-3 text-slate-600">{{ ($order->paid_at ?? $order->created_at)->format('d/m/Y H:i') }}</td>
+                            <td class="px-5 py-3 text-slate-600">
+                                {{ ($order->paid_at ?? $order->created_at)->format('d/m/Y H:i') }}
+                                @if ($order->paid_via)
+                                    <span class="block text-xs {{ $order->paid_via === 'sepay' ? 'text-teal-700' : 'text-slate-500' }}">{{ $order->paid_via === 'sepay' ? 'Tự động (SePay)' : 'Admin xác nhận' }}</span>
+                                @endif
+                            </td>
                             <td class="px-5 py-3 text-right">
                                 @if ($order->status === OrderStatus::Pending)
                                     <form method="POST" action="{{ route('admin.orders.confirm', $order) }}" onsubmit="return confirm('Xác nhận đã nhận {{ $money($order->total) }} cho đơn {{ $order->code }}?')">

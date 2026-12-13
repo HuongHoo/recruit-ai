@@ -6,14 +6,17 @@ use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\PurchasedPackage;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Promotion packages: pricing, session cart, orders (VietQR transfer) and activation on jobs.
+ * Promotion packages: pricing, session cart, orders paid by bank transfer (PVcomBank QR) and activation on jobs.
+ * A package bought for a chosen job is promoted on it automatically once the payment is confirmed.
  */
 class PackageController extends Controller
 {
@@ -25,6 +28,7 @@ class PackageController extends Controller
             'packages' => config('recruitment.packages'),
             'features' => config('recruitment.package_features'),
             'cart' => $this->cartLines($request),
+            'jobs' => $request->user()->jobPosts()->visible()->latest()->get(['id', 'title']),
         ]);
     }
 
@@ -38,8 +42,8 @@ class PackageController extends Controller
         $item = $this->validItem($request);
 
         $cart = $request->session()->get(self::CART, []);
-        $key = $item['tier'].'-'.$item['days'];
-        $cart[$key] = ['tier' => $item['tier'], 'days' => $item['days'], 'quantity' => min(20, ($cart[$key]['quantity'] ?? 0) + $item['quantity'])];
+        $key = $item['tier'].'-'.$item['days'].'-'.($item['job_post_id'] ?? 0);
+        $cart[$key] = ['quantity' => min(20, ($cart[$key]['quantity'] ?? 0) + $item['quantity'])] + $item;
         $request->session()->put(self::CART, $cart);
 
         return back()->with('status', 'Đã thêm gói '.config("recruitment.packages.{$item['tier']}.name").' vào giỏ.');
@@ -67,6 +71,15 @@ class PackageController extends Controller
             return redirect()->route('employer.packages.index')->withErrors(['cart' => 'Giỏ hàng đang trống.']);
         }
 
+        $jobIds = $request->user()->jobPosts()->visible()->pluck('id')->all();
+        $cart = array_map(function (array $line) use ($jobIds) {
+            if (! in_array($line['job_post_id'] ?? null, $jobIds, true)) {
+                $line['job_post_id'] = null;
+            }
+
+            return $line;
+        }, $cart);
+
         $order = Order::place($request->user(), $cart);
         $request->session()->forget(self::CART);
 
@@ -77,7 +90,17 @@ class PackageController extends Controller
     {
         abort_unless($order->user_id === $request->user()->id, 404);
 
-        return view('employer.packages.order', ['order' => $order->load('packages'), 'bank' => config('recruitment.payment')]);
+        return view('employer.packages.order', ['order' => $order->load('packages.jobPost'), 'bank' => config('recruitment.payment')]);
+    }
+
+    /**
+     * Polled by the order page so it flips to "paid" as soon as the bank transfer is confirmed.
+     */
+    public function orderStatus(Request $request, Order $order): JsonResponse
+    {
+        abort_unless($order->user_id === $request->user()->id, 404);
+
+        return response()->json(['status' => $order->status->value]);
     }
 
     public function cancel(Request $request, Order $order): RedirectResponse
@@ -125,29 +148,42 @@ class PackageController extends Controller
     }
 
     /**
-     * @return array{tier: string, days: int, quantity: int}
+     * A line may name one of the employer's visible jobs to promote once the order is paid.
+     *
+     * @return array{tier: string, days: int, quantity: int, job_post_id: int|null}
      */
     private function validItem(Request $request): array
     {
+        $user = $request->user();
         $validated = $request->validate([
             'tier' => ['required', Rule::in(array_keys(config('recruitment.packages')))],
             'days' => ['required', 'integer'],
             'quantity' => ['required', 'integer', 'min:1', 'max:20'],
+            'job_post_id' => ['nullable', 'integer', Rule::exists('job_posts', 'id')->where('user_id', $user->id)],
         ]);
         abort_unless(Order::price($validated['tier'], (int) $validated['days']) > 0, 422);
 
-        return ['tier' => $validated['tier'], 'days' => (int) $validated['days'], 'quantity' => (int) $validated['quantity']];
+        $jobId = isset($validated['job_post_id']) ? (int) $validated['job_post_id'] : null;
+        if ($jobId !== null && ! $user->jobPosts()->visible()->whereKey($jobId)->exists()) {
+            throw ValidationException::withMessages(['job_post_id' => 'Chỉ chọn được tin đang hiển thị.']);
+        }
+
+        return ['tier' => $validated['tier'], 'days' => (int) $validated['days'], 'quantity' => (int) $validated['quantity'], 'job_post_id' => $jobId];
     }
 
     /**
-     * @return Collection<string, array{tier: string, days: int, quantity: int, name: string, price: int, subtotal: int}>
+     * @return Collection<string, array{tier: string, days: int, quantity: int, job_post_id: int|null, name: string, price: int, subtotal: int, job_title: string|null}>
      */
     private function cartLines(Request $request)
     {
-        return collect($request->session()->get(self::CART, []))->map(fn (array $line) => $line + [
+        $cart = collect($request->session()->get(self::CART, []));
+        $titles = $request->user()->jobPosts()->whereKey($cart->pluck('job_post_id')->filter()->all())->pluck('title', 'id');
+
+        return $cart->map(fn (array $line) => $line + [
             'name' => config("recruitment.packages.{$line['tier']}.name"),
             'price' => Order::price($line['tier'], $line['days']),
             'subtotal' => Order::price($line['tier'], $line['days']) * $line['quantity'],
+            'job_title' => $titles[$line['job_post_id'] ?? 0] ?? null,
         ]);
     }
 }

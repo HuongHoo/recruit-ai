@@ -23,6 +23,9 @@ return Application::configure(basePath: dirname(__DIR__))
             headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO | Request::HEADER_X_FORWARDED_PORT,
         );
 
+        // Server-to-server callback authenticated by its own API key instead of a session token.
+        $middleware->validateCsrfTokens(except: ['webhooks/sepay']);
+
         $middleware->web(append: [
             SecurityHeaders::class,
         ]);

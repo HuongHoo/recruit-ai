@@ -251,10 +251,13 @@ return [
     ],
 
     /*
-    | Bank account shown on the VietQR payment page. Override in .env.
+    | Bank account that receives package payments (PVcomBank by default). The QR on the order page follows
+    | the NAPAS/VietQR standard, so any banking app can scan it. Set the real account in .env.
     */
     'payment' => [
-        'bank_id' => env('PAYMENT_BANK_ID', 'VCB'),
+        // NAPAS bank BIN: 970412 = PVcomBank.
+        'bank_id' => env('PAYMENT_BANK_ID', '970412'),
+        'bank_name' => env('PAYMENT_BANK_NAME', 'PVcomBank'),
         'account_no' => env('PAYMENT_ACCOUNT_NO', '0123456789'),
         'account_name' => env('PAYMENT_ACCOUNT_NAME', 'CONG TY TUYEN DUNG'),
         // True while no real account is configured: the payment page then warns not to transfer.

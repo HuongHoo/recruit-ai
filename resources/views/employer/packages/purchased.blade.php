@@ -24,7 +24,7 @@
         <div class="flex-1">
             @if ($pending->isNotEmpty())
                 <h2 class="text-lg font-bold text-slate-900">Bạn có {{ $pending->count() }} đơn chờ thanh toán</h2>
-                <p class="mt-1 text-sm text-slate-500">Chuyển khoản theo mã VietQR của đơn để gói được kích hoạt sau khi Quản trị viên xác nhận.</p>
+                <p class="mt-1 text-sm text-slate-500">Chuyển khoản PVcomBank theo mã QR của đơn; hệ thống tự xác nhận khi tiền về.</p>
             @elseif ($unused->isEmpty())
                 <h2 class="text-lg font-bold text-slate-900">Sẵn sàng cho đợt tuyển dụng tiếp theo</h2>
                 <p class="mt-1 text-sm text-slate-500">Bạn chưa có gói quảng bá sẵn để dùng. Chọn gói phù hợp, thanh toán một lần và dùng cho từng tin khi cần.</p>

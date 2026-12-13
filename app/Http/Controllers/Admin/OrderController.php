@@ -30,9 +30,10 @@ class OrderController extends Controller
     public function confirm(Request $request, Order $order): RedirectResponse
     {
         abort_unless($order->status === OrderStatus::Pending, 422);
-        $order->markPaid($request->user());
+        $order->markPaid($request->user(), 'admin');
+        $promoted = $order->packages()->whereNotNull('activated_at')->count();
 
-        return back()->with('status', "Đã xác nhận thanh toán đơn {$order->code}.");
+        return back()->with('status', "Đã xác nhận thanh toán đơn {$order->code}".($promoted > 0 ? " và đẩy {$promoted} gói lên tin đã chọn." : '.'));
     }
 
     /**

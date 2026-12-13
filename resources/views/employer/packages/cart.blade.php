@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Giỏ hàng')
-@section('subtitle', 'Gộp nhiều gói và thanh toán một lần qua VietQR.')
+@section('subtitle', 'Gộp nhiều gói và thanh toán một lần bằng chuyển khoản PVcomBank (quét mã QR).')
 @section('icon', 'receipt')
 
 @php $money = fn (int $v) => number_format($v, 0, ',', '.').' đ'; @endphp
@@ -17,6 +17,7 @@
                     <div class="min-w-0 flex-1">
                         <p class="font-semibold text-slate-900">Gói {{ $line['name'] }} · {{ $line['days'] }} ngày</p>
                         <p class="text-sm text-slate-500">{{ $money($line['price']) }} × {{ $line['quantity'] }} tin</p>
+                        <p class="text-xs text-teal-700">{{ $line['job_title'] ? 'Đẩy tin: '.$line['job_title'] : 'Chưa chọn tin — gắn sau ở Gói đã mua' }}</p>
                     </div>
                     <p class="font-bold text-slate-900">{{ $money($line['subtotal']) }}</p>
                     <form method="POST" action="{{ route('employer.packages.cart.destroy', $key) }}">
@@ -42,7 +43,7 @@
                 @csrf
                 <button @disabled($cart->isEmpty()) class="w-full rounded-lg bg-teal-700 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-40">Đặt hàng & thanh toán</button>
             </form>
-            <p class="mt-3 text-xs text-slate-500">Gói chỉ được dùng sau khi thanh toán được xác nhận.</p>
+            <p class="mt-3 text-xs text-slate-500">Thanh toán được xác nhận là tin đã chọn tự động lên top.</p>
         </aside>
     </div>
 @endsection

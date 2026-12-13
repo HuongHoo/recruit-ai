@@ -32,9 +32,9 @@
         </div>
         <ol class="grid gap-3 bg-white px-5 py-4 md:grid-cols-3 md:divide-x md:divide-slate-200">
             @foreach ([
-                ['Chọn gói & thời hạn', 'Chọn cấp ưu tiên (Basic, Pro, Pro Max) và số ngày hiển thị.'],
-                ['Thanh toán hoặc gộp giỏ', 'Mua ngay hoặc gộp nhiều gói thanh toán một lần qua VietQR.'],
-                ['Kích hoạt khi cần', 'Gói lưu trong Gói đã mua; chỉ tính ngày khi gắn vào tin.'],
+                ['Chọn gói, thời hạn & tin', 'Chọn cấp ưu tiên (Basic, Pro, Pro Max), số ngày và tin muốn đẩy.'],
+                ['Chuyển khoản PVcomBank', 'Quét mã QR bằng app ngân hàng, hệ thống tự xác nhận sau 1–2 phút.'],
+                ['Tin tự lên top', 'Thanh toán xong, tin đã chọn được đẩy lên đầu ngay. Không chọn tin thì gói lưu ở Gói đã mua.'],
             ] as $i => [$title, $text])
                 <li class="flex gap-3 md:px-4 md:first:pl-0">
                     <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-teal-700 text-sm font-bold text-white">{{ $i + 1 }}</span>
@@ -43,6 +43,10 @@
             @endforeach
         </ol>
     </section>
+
+    @error('job_post_id')
+        <p class="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ $message }}</p>
+    @enderror
 
     {{-- Plans --}}
     <div class="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -85,6 +89,14 @@
                             <input type="number" name="quantity" value="1" min="1" max="20" class="form-input mt-1 py-2">
                         </label>
                     </div>
+                    <label class="mt-2 block text-xs text-slate-600">Tin muốn đẩy lên top
+                        <select name="job_post_id" class="form-input mt-1 py-2">
+                            <option value="">Chọn sau (lưu ở Gói đã mua)</option>
+                            @foreach ($jobs as $job)
+                                <option value="{{ $job->id }}" @selected((int) old('job_post_id') === $job->id)>{{ \Illuminate\Support\Str::limit($job->title, 45) }}</option>
+                            @endforeach
+                        </select>
+                    </label>
                     <div class="mt-3 grid grid-cols-2 gap-2">
                         <button formaction="{{ route('employer.packages.cart.store') }}" class="rounded-lg border border-teal-700 py-2.5 text-sm font-semibold text-teal-800 hover:bg-teal-50">Thêm vào giỏ</button>
                         <button class="rounded-lg bg-teal-700 py-2.5 text-sm font-semibold text-white hover:bg-teal-800">Mua ngay</button>

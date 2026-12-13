@@ -39,6 +39,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\JobController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PostController;
+use App\Http\Controllers\SepayWebhookController;
 use App\Http\Controllers\VideoCvLandingController;
 use App\Http\Controllers\VideoCvPublicController;
 use Illuminate\Support\Facades\Route;
@@ -70,6 +71,9 @@ Route::get('/bai-viet/{post}', [PostController::class, 'show'])->name('posts.sho
 
 // Chat assistant widget (guests included).
 Route::post('/tro-ly/chat', ChatAssistantController::class)->middleware('throttle:10,1')->name('assistant.chat');
+
+// SePay calls this for every transfer into the payment account (auth: Apikey header, no CSRF).
+Route::post('/webhooks/sepay', SepayWebhookController::class)->middleware('throttle:120,1')->name('webhooks.sepay');
 
 /*
 | Cộng đồng — everyone reads, active members write.
@@ -207,6 +211,7 @@ Route::middleware(['auth', 'role:employer'])->prefix('employer')->name('employer
     Route::post('/packages/buy', [PackageController::class, 'buy'])->name('packages.buy')->middleware('throttle:20,1');
     Route::post('/packages/checkout', [PackageController::class, 'checkout'])->name('packages.checkout')->middleware('throttle:20,1');
     Route::get('/orders/{order}', [PackageController::class, 'order'])->name('orders.show');
+    Route::get('/orders/{order}/status', [PackageController::class, 'orderStatus'])->name('orders.status')->middleware('throttle:60,1');
     Route::patch('/orders/{order}/cancel', [PackageController::class, 'cancel'])->name('orders.cancel');
     Route::get('/purchased', [PackageController::class, 'purchased'])->name('purchased.index');
     Route::post('/purchased/{package}/activate', [PackageController::class, 'activate'])->middleware('throttle:10,1')->name('purchased.activate');
