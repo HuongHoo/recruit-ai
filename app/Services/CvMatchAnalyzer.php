@@ -16,6 +16,12 @@ class CvMatchAnalyzer
     /** Radar-chart axes, always returned in this order. */
     public const CRITERIA = ['Kỹ năng chuyên môn', 'Kinh nghiệm làm việc', 'Học vấn', 'Ngoại ngữ', 'Kỹ năng mềm'];
 
+    /** Prompt used in production: split the JD into requirements, check each one, then score. */
+    public const PROMPT_FULL = 'full';
+
+    /** Baseline prompt for the evaluation chapter: ask for a score directly, without the requirement breakdown. */
+    public const PROMPT_SIMPLE = 'simple';
+
     public function __construct(private GeminiClient $gemini, private CvContent $content) {}
 
     /**
@@ -38,6 +44,22 @@ class CvMatchAnalyzer
             ['cv_id' => $cv->id, 'job_post_id' => $job->id],
             [...$result, 'user_id' => $cv->user_id, 'source_hash' => $hash, 'model' => $this->gemini->model()],
         );
+    }
+
+    /**
+     * Scores the CV without saving anything, so evaluation runs can compare prompts and models
+     * without touching candidates' stored analyses.
+     *
+     * @return array{score: int, summary: string}&array<string, mixed>
+     *
+     * @throws AiServiceException
+     */
+    public function score(Cv $cv, JobPost $job, string $prompt = self::PROMPT_FULL): array
+    {
+        $cvParts = $this->content->parts($cv);
+        $jobText = $this->content->jobText($job);
+
+        return $prompt === self::PROMPT_SIMPLE ? $this->callGeminiSimple($cvParts, $jobText) : $this->callGemini($cvParts, $jobText);
     }
 
     /**
@@ -70,6 +92,7 @@ class CvMatchAnalyzer
             $this->instructions(),
             [['text' => "=== MÔ TẢ CÔNG VIỆC (JD) ===\n{$jobText}"], ...$cvParts],
             $this->responseSchema(),
+            feature: 'cv_match',
         );
 
         if (! isset($data['score'], $data['requirements']) || ! is_array($data['requirements'])) {
@@ -79,6 +102,36 @@ class CvMatchAnalyzer
         }
 
         return $this->normalize($data);
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $cvParts
+     * @return array{score: int, summary: string}
+     *
+     * @throws AiServiceException
+     */
+    private function callGeminiSimple(array $cvParts, string $jobText): array
+    {
+        $data = $this->gemini->generateJson(
+            <<<'PROMPT'
+            Bạn là chuyên gia tuyển dụng. Hãy cho điểm mức độ phù hợp giữa CV và mô tả công việc (JD).
+            - "score": 0-100, chỉ dựa trên nội dung có trong CV và JD.
+            - "summary": 1-2 câu giải thích bằng tiếng Việt.
+            PROMPT,
+            [['text' => "=== MÔ TẢ CÔNG VIỆC (JD) ===\n{$jobText}"], ...$cvParts],
+            [
+                'type' => 'OBJECT',
+                'properties' => ['score' => ['type' => 'INTEGER'], 'summary' => ['type' => 'STRING']],
+                'required' => ['score', 'summary'],
+            ],
+            feature: 'cv_match_simple',
+        );
+
+        if (! isset($data['score'])) {
+            throw new CvMatchException('AI trả về kết quả không hợp lệ. Vui lòng thử lại.');
+        }
+
+        return ['score' => max(0, min(100, (int) $data['score'])), 'summary' => (string) ($data['summary'] ?? '')];
     }
 
     /**

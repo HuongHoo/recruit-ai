@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\AiLog;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Thin wrapper around Google Gemini's generateContent endpoint that always asks for JSON output.
@@ -27,11 +29,12 @@ class GeminiClient
      * @param  array<int, array<string, mixed>>  $parts  user message parts (text and/or inline_data)
      * @param  array<string, mixed>  $schema  Gemini responseSchema
      * @param  int|null  $timeout  seconds per model attempt; defaults to services.gemini.timeout
+     * @param  string  $feature  label stored in ai_logs (cv_match, interview_grading, ...)
      * @return array<string, mixed>
      *
      * @throws AiServiceException
      */
-    public function generateJson(string $instructions, array $parts, array $schema, float $temperature = 0.2, ?int $timeout = null): array
+    public function generateJson(string $instructions, array $parts, array $schema, float $temperature = 0.2, ?int $timeout = null, string $feature = 'general'): array
     {
         $key = config('services.gemini.key');
 
@@ -50,6 +53,7 @@ class GeminiClient
         ];
 
         $response = null;
+        $startedAt = hrtime(true);
 
         foreach ($this->models() as $model) {
             try {
@@ -71,6 +75,8 @@ class GeminiClient
 
             Log::warning('Gemini model overloaded, trying next', ['model' => $model, 'status' => $response->status()]);
         }
+
+        $this->record($feature, $response, $startedAt, $response?->successful() ? $this->usedModel : null);
 
         return $this->decode($response);
     }
@@ -100,6 +106,7 @@ class GeminiClient
         ];
 
         $models = array_values(array_filter(array_map('trim', explode(',', (string) config('services.gemini.tts_models')))));
+        $startedAt = hrtime(true);
 
         foreach ($models as $model) {
             try {
@@ -115,12 +122,16 @@ class GeminiClient
             $audio = $response->successful() ? $this->wav($response) : null;
 
             if ($audio !== null) {
+                $this->record('tts', $response, $startedAt, $model);
+
                 return $audio;
             }
 
             // Rate limited (429), overloaded, or the model refused this text: another model may still work.
             Log::warning('Gemini TTS model failed, trying next', ['model' => $model, 'status' => $response->status()]);
         }
+
+        $this->record('tts', $response ?? null, $startedAt, null);
 
         throw new AiServiceException('Giọng đọc AI đang bận. Vui lòng thử lại sau ít phút.');
     }
@@ -131,6 +142,34 @@ class GeminiClient
     public function model(): string
     {
         return $this->usedModel ?? (string) config('services.gemini.model');
+    }
+
+    /**
+     * Stores the call's duration (all model attempts together) and token usage in ai_logs.
+     * Logging must never break the feature, so failures here are only reported.
+     */
+    private function record(string $feature, ?Response $response, int $startedAt, ?string $model): void
+    {
+        try {
+            $usage = $response?->json('usageMetadata') ?? [];
+            // Thinking models bill their hidden "thoughts" as output tokens.
+            $output = isset($usage['candidatesTokenCount']) || isset($usage['thoughtsTokenCount'])
+                ? ($usage['candidatesTokenCount'] ?? 0) + ($usage['thoughtsTokenCount'] ?? 0)
+                : null;
+
+            AiLog::create([
+                'feature' => $feature,
+                'model' => $model,
+                'succeeded' => $model !== null,
+                'http_status' => $response?->status(),
+                'duration_ms' => (int) round((hrtime(true) - $startedAt) / 1_000_000),
+                'input_tokens' => $usage['promptTokenCount'] ?? null,
+                'output_tokens' => $output,
+                'total_tokens' => $usage['totalTokenCount'] ?? null,
+            ]);
+        } catch (Throwable $exception) {
+            Log::warning('Could not write AI log', ['feature' => $feature, 'error' => $exception->getMessage()]);
+        }
     }
 
     /**

@@ -30,7 +30,7 @@ class ChatAssistant
      */
     public function reply(array $messages): array
     {
-        $data = $this->gemini->generateJson($this->instructions(), [['text' => $this->transcript($messages)]], $this->schema(), 0.4, (int) config('services.gemini.chat_timeout'));
+        $data = $this->gemini->generateJson($this->instructions(), [['text' => $this->transcript($messages)]], $this->schema(), 0.4, (int) config('services.gemini.chat_timeout'), 'chat');
 
         // Capped so the reply still fits the 1000-character limit when the widget sends it back as history.
         $reply = Str::limit(trim((string) ($data['reply'] ?? '')), self::MAX_REPLY_CHARS, '…');

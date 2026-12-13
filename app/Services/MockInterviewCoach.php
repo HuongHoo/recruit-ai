@@ -42,6 +42,7 @@ class MockInterviewCoach
                 'required' => ['questions'],
             ],
             temperature: 0.7,
+            feature: 'interview_questions',
         );
 
         $questions = collect($data['questions'] ?? [])
@@ -80,6 +81,28 @@ class MockInterviewCoach
      */
     public function evaluate(MockInterview $interview): MockInterview
     {
+        [$score, $feedback] = $this->grade($interview);
+
+        $interview->update([
+            'score' => $score,
+            'feedback' => $feedback,
+            'status' => MockInterviewStatus::Completed,
+            'completed_at' => now(),
+            'model' => $this->gemini->model(),
+        ]);
+
+        return $interview;
+    }
+
+    /**
+     * Grades the answers without saving anything (also used by the grading-stability evaluation).
+     *
+     * @return array{0: int, 1: array<string, mixed>} overall score 0-100 and the feedback
+     *
+     * @throws AiServiceException
+     */
+    public function grade(MockInterview $interview): array
+    {
         $transcript = collect($interview->questions)->map(function (array $question, int $index) use ($interview): string {
             $answer = trim($interview->answers[$index] ?? '');
 
@@ -93,6 +116,7 @@ class MockInterviewCoach
                 ['text' => "=== BUỔI PHỎNG VẤN ===\n{$transcript}"],
             ],
             $this->evaluationSchema(),
+            feature: 'interview_grading',
         );
 
         if (! isset($data['score'], $data['items']) || ! is_array($data['items'])) {
@@ -101,17 +125,7 @@ class MockInterviewCoach
             throw new AiServiceException('AI trả về kết quả chấm điểm không hợp lệ. Vui lòng thử lại.');
         }
 
-        [$score, $feedback] = $this->normalizeEvaluation($data, $interview);
-
-        $interview->update([
-            'score' => $score,
-            'feedback' => $feedback,
-            'status' => MockInterviewStatus::Completed,
-            'completed_at' => now(),
-            'model' => $this->gemini->model(),
-        ]);
-
-        return $interview;
+        return $this->normalizeEvaluation($data, $interview);
     }
 
     /**
