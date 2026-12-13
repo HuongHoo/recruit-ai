@@ -22,6 +22,7 @@ class PackagePurchaseTest extends TestCase
 
     public function test_pricing_cart_checkout_confirm_and_activate(): void
     {
+        $this->freezeTime();
         $employer = $this->employer();
         $job = JobPost::factory()->create(['user_id' => $employer->id, 'title' => 'Tin được đẩy']);
         $plain = JobPost::factory()->create(['title' => 'Tin thường', 'created_at' => now()->addMinute()]);

@@ -15,6 +15,7 @@ class EmployerDashboardTest extends TestCase
 
     public function test_dashboard_shows_real_stats_for_own_jobs_only(): void
     {
+        $this->travelTo('2026-06-17 10:00:00');
         $company = Company::factory()->verified()->create(['name' => 'Công ty Bảng Điều Khiển']);
         $job = JobPost::factory()->create(['user_id' => $company->user_id, 'title' => 'Kế toán tổng hợp']);
         Application::factory()->count(2)->create(['job_post_id' => $job->id]);
@@ -67,6 +68,7 @@ class EmployerDashboardTest extends TestCase
 
     public function test_kpi_page_counts_activity_in_selected_week(): void
     {
+        $this->travelTo('2026-06-17 10:00:00');
         $company = Company::factory()->verified()->create();
         $job = JobPost::factory()->create(['user_id' => $company->user_id]);
         Application::factory()->count(2)->create(['job_post_id' => $job->id]);

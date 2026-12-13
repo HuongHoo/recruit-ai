@@ -23,8 +23,8 @@ class CandidateProfile extends Model
             'date_of_birth' => 'date',
             'desired_salary_min' => 'integer',
             'desired_salary_max' => 'integer',
-            'desired_locations' => 'array',
-            'skills' => 'array',
+            'desired_locations' => 'json:unicode',
+            'skills' => 'json:unicode',
         ];
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\CompanyStatus;
 use App\Enums\JobPostStatus;
 use App\Enums\JobType;
 use Database\Factories\JobPostFactory;
@@ -11,7 +12,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -56,14 +56,6 @@ class JobPost extends Model
     }
 
     /**
-     * @return BelongsToMany<User, $this>
-     */
-    public function savedBy(): BelongsToMany
-    {
-        return $this->belongsToMany(User::class, 'saved_jobs')->withTimestamps();
-    }
-
-    /**
      * Jobs visible to candidates: open and not past their deadline.
      *
      * @param  Builder<JobPost>  $query
@@ -95,7 +87,9 @@ class JobPost extends Model
     protected function visible(Builder $query): void
     {
         $query->where('status', JobPostStatus::Open)
-            ->where(fn (Builder $q) => $q->whereNull('deadline')->orWhereDate('deadline', '>=', today()));
+            ->where(fn (Builder $q) => $q->whereNull('deadline')->orWhereDate('deadline', '>=', today()))
+            ->whereRelation('employer', 'is_active', true)
+            ->whereRelation('employer.company', 'status', CompanyStatus::Verified);
     }
 
     /**
@@ -132,7 +126,10 @@ class JobPost extends Model
 
     public function isVisible(): bool
     {
-        return $this->status === JobPostStatus::Open && ($this->deadline === null || $this->deadline->gte(today()));
+        return $this->status === JobPostStatus::Open
+            && ($this->deadline === null || $this->deadline->gte(today()))
+            && (bool) $this->employer?->is_active
+            && (bool) $this->employer?->hasVerifiedCompany();
     }
 
     public function salaryLabel(): string

@@ -8,18 +8,14 @@ use App\Http\Requests\Candidate\StoreOnlineCvRequest;
 use App\Http\Requests\Candidate\UpdateCvRequest;
 use App\Http\Requests\Candidate\UploadCvRequest;
 use App\Models\Cv;
-use App\Models\User;
 use App\Support\CvBuilder;
-use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class CvController extends Controller
 {
@@ -45,7 +41,7 @@ class CvController extends Controller
     public function store(StoreOnlineCvRequest $request): RedirectResponse
     {
         $user = $request->user();
-        $this->ensureCanAddCv($user);
+        Cv::ensureUnderLimit($user, 'title');
 
         $cv = new Cv;
         $cv->type = CvType::Online;
@@ -68,18 +64,7 @@ class CvController extends Controller
 
     public function upload(UploadCvRequest $request): RedirectResponse
     {
-        $user = $request->user();
-        $this->ensureCanAddCv($user);
-
-        $file = $request->file('file');
-
-        $cv = new Cv(['title' => $request->validated('title') ?: pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)]);
-        $cv->type = CvType::Upload;
-        $cv->file_path = $file->store("cvs/{$user->id}", 'local');
-        $cv->original_name = $file->getClientOriginalName();
-        $cv->mime_type = $file->getMimeType();
-        $cv->file_size = $file->getSize();
-        $this->saveForUser($user, $cv);
+        $cv = Cv::storeUpload($request->user(), $request->file('file'), $request->validated('title'));
 
         if ($jobId = $request->validated('return_to_job')) {
             return redirect()->to(route('jobs.show', $jobId).'#ho-tro-ung-tuyen')
@@ -94,28 +79,14 @@ class CvController extends Controller
     /**
      * Online CV: printable preview. Uploaded PDF: shown inline in the browser.
      */
-    public function show(Cv $cv): View|StreamedResponse
+    public function show(Cv $cv): View|BinaryFileResponse
     {
         Gate::authorize('view', $cv);
 
-        if (! $cv->isOnline()) {
-            return $this->cvDisk()->response($cv->file_path, $cv->original_name, [
-                'Content-Disposition' => ($cv->isPdf() ? 'inline' : 'attachment').'; filename="'.addslashes($cv->original_name).'"',
-            ]);
-        }
-
-        $user = $cv->user;
-
-        return view('candidate.cvs.show', [
-            'cv' => $cv,
-            'user' => $user,
-            'profile' => $user->profile(),
-            'educations' => $user->educations()->get(),
-            'experiences' => $user->experiences()->get(),
-        ]);
+        return $cv->toResponse();
     }
 
-    public function download(Cv $cv): StreamedResponse|RedirectResponse
+    public function download(Cv $cv): BinaryFileResponse|RedirectResponse
     {
         Gate::authorize('view', $cv);
 
@@ -123,7 +94,7 @@ class CvController extends Controller
             return redirect()->route('candidate.cvs.show', ['cv' => $cv, 'print' => 1]);
         }
 
-        return $this->cvDisk()->download($cv->file_path, $cv->original_name);
+        return $cv->toDownloadResponse();
     }
 
     public function edit(Request $request, Cv $cv): View
@@ -203,33 +174,5 @@ class CvController extends Controller
             'form' => CvBuilder::formValues($request->user()),
             'email' => $request->user()->email,
         ]);
-    }
-
-    /**
-     * Typed as the concrete adapter so response()/download() are known to static analysis.
-     */
-    private function cvDisk(): FilesystemAdapter
-    {
-        /** @var FilesystemAdapter */
-        return Storage::disk('local');
-    }
-
-    private function ensureCanAddCv(User $user): void
-    {
-        $max = config('recruitment.cv.max_per_user');
-
-        if ($user->cvs()->count() >= $max) {
-            throw ValidationException::withMessages(['file' => "Bạn chỉ có thể lưu tối đa {$max} CV. Hãy xóa bớt CV cũ."]);
-        }
-    }
-
-    /**
-     * The first CV a candidate creates automatically becomes the default one.
-     */
-    private function saveForUser(User $user, Cv $cv): void
-    {
-        $cv->user()->associate($user);
-        $cv->is_default = ! $user->cvs()->exists();
-        $cv->save();
     }
 }

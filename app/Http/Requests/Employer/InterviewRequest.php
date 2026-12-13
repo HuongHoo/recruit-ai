@@ -3,15 +3,26 @@
 namespace App\Http\Requests\Employer;
 
 use App\Enums\InterviewType;
+use App\Models\Application;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class InterviewRequest extends FormRequest
 {
-    /** Ownership of the application/interview is checked in the controller. */
     public function authorize(): bool
     {
-        return true;
+        if (! $this->isMethod('POST')) {
+            return true;
+        }
+
+        $applicationId = $this->input('application_id');
+        if (! is_numeric($applicationId)) {
+            return true;
+        }
+
+        $application = Application::query()->find((int) $applicationId);
+
+        return $application === null || (bool) $this->user()?->can('update', $application);
     }
 
     /**

@@ -38,7 +38,12 @@ class JobPostController extends Controller
 
     public function store(JobPostRequest $request): RedirectResponse
     {
-        $job = $request->user()->jobPosts()->create($request->validated());
+        $data = $request->validated();
+        if ($request->user()->company?->business_model !== 'agency') {
+            $data['company_name'] = $request->user()->company->name;
+        }
+
+        $job = $request->user()->jobPosts()->create($data);
 
         return redirect()->route('employer.jobs.show', $job)->with('status', 'Đã đăng tin tuyển dụng.');
     }
@@ -72,7 +77,12 @@ class JobPostController extends Controller
     {
         Gate::authorize('update', $job);
 
-        $job->update($request->validated());
+        $data = $request->validated();
+        if ($request->user()->company?->business_model !== 'agency') {
+            $data['company_name'] = $request->user()->company->name;
+        }
+
+        $job->update($data);
 
         return redirect()->route('employer.jobs.index')->with('status', 'Đã cập nhật tin tuyển dụng.');
     }

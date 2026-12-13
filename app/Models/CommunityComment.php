@@ -37,12 +37,11 @@ class CommunityComment extends Model
     public function deleteAndRecount(): void
     {
         DB::transaction(function () {
-            $removed = 1 + ($this->parent_id === null ? $this->replies()->count() : 0);
+            $post = CommunityPost::query()->lockForUpdate()->find($this->community_post_id);
             $this->delete();
 
-            $post = CommunityPost::query()->lockForUpdate()->find($this->community_post_id);
             if ($post) {
-                $post->comments_count = max(0, $post->comments_count - $removed);
+                $post->comments_count = $post->comments()->count();
                 CommunityPost::withoutTimestamps(fn () => $post->save());
             }
         });

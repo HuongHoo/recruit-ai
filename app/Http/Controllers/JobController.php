@@ -35,11 +35,13 @@ class JobController extends Controller
         abort_unless($job->isVisible() || $isOwner, 404);
 
         $isCandidate = (bool) $user?->isCandidate();
+        $savedJobIds = $isCandidate ? $user->savedJobs()->pluck('job_posts.id')->all() : [];
 
         return view('jobs.show', [
             'job' => $job,
             'isCandidate' => $isCandidate,
-            'isSaved' => $isCandidate && $user->savedJobs()->whereKey($job->id)->exists(),
+            'isSaved' => $isCandidate && in_array($job->id, $savedJobIds, true),
+            'savedJobIds' => $savedJobIds,
             'application' => $isCandidate ? $user->applications()->where('job_post_id', $job->id)->first() : null,
             'cvs' => $isCandidate ? $user->cvs()->orderByDesc('is_default')->latest()->get() : collect(),
             'matchScores' => $isCandidate

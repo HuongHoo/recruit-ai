@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * One promotion package unit. Usable once its order is paid; attaching it to a job starts the countdown.
@@ -70,18 +71,32 @@ class PurchasedPackage extends Model
     public function activateOn(JobPost $job): void
     {
         DB::transaction(function () use ($job) {
-            $priority = (int) config("recruitment.packages.{$this->tier}.priority");
-            $start = $job->promoted_until?->isFuture() ? $job->promoted_until : now();
-            $expires = $start->copy()->addDays($this->days);
+            $lockedPkg = self::query()->with('order')->whereKey($this->id)->lockForUpdate()->firstOrFail();
+            abort_if($lockedPkg->activated_at !== null || $lockedPkg->order->status !== OrderStatus::Paid, 422);
 
-            $this->forceFill(['job_post_id' => $job->id, 'activated_at' => now(), 'expires_at' => $expires])->save();
+            $lockedJob = JobPost::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
+            if (! $lockedJob->isVisible()) {
+                throw ValidationException::withMessages(['job_post_id' => 'Chỉ gắn gói cho tin đang hiển thị.']);
+            }
 
-            $keepCurrent = $job->promoted_until?->isFuture() && $job->promotion_priority > $priority;
-            $job->forceFill([
-                'promotion_tier' => $keepCurrent ? $job->promotion_tier : $this->tier,
-                'promotion_priority' => $keepCurrent ? $job->promotion_priority : $priority,
+            $priority = (int) config("recruitment.packages.{$lockedPkg->tier}.priority");
+            if ($lockedJob->promoted_until?->isFuture() && $lockedJob->promotion_priority > $priority) {
+                throw ValidationException::withMessages(['job_post_id' => 'Tin đang chạy gói cấp cao hơn. Hãy đợi gói hiện tại hết hạn hoặc dùng gói cùng/cao cấp hơn.']);
+            }
+
+            $start = $lockedJob->promoted_until?->isFuture() ? $lockedJob->promoted_until : now();
+            $expires = $start->copy()->addDays($lockedPkg->days);
+
+            $lockedPkg->forceFill(['job_post_id' => $lockedJob->id, 'activated_at' => now(), 'expires_at' => $expires])->save();
+
+            $lockedJob->forceFill([
+                'promotion_tier' => $lockedPkg->tier,
+                'promotion_priority' => $priority,
                 'promoted_until' => $expires,
             ])->save();
+
+            $this->refresh();
+            $job->refresh();
         });
     }
 }

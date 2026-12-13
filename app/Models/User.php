@@ -159,11 +159,13 @@ class User extends Authenticatable
      */
     public function profile(): CandidateProfile
     {
-        if ($this->candidateProfile === null) {
-            $this->setRelation('candidateProfile', $this->candidateProfile()->create());
-        }
+        $profile = ($this->relationLoaded('candidateProfile') && $this->candidateProfile !== null)
+            ? $this->candidateProfile
+            : $this->candidateProfile()->firstOrCreate();
 
-        return $this->candidateProfile;
+        $this->setRelation('candidateProfile', $profile);
+
+        return $profile;
     }
 
     public function hasRole(UserRole|string ...$roles): bool

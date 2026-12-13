@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Candidate\ApplyJobRequest;
 use App\Models\Application;
 use App\Models\JobPost;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -47,7 +48,12 @@ class ApplicationController extends Controller
         $application->candidate()->associate($user);
         $application->cv()->associate($cv);
         $application->cv_title = $cv->title;
-        $application->save();
+
+        try {
+            $application->save();
+        } catch (UniqueConstraintViolationException) {
+            return back()->withErrors(['cv_id' => 'Bạn đã ứng tuyển vị trí này rồi.']);
+        }
 
         return redirect()->route('candidate.applications.index')->with('status', "Đã nộp hồ sơ ứng tuyển \"{$job->title}\".");
     }

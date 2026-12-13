@@ -11,19 +11,9 @@ use App\Models\User;
  */
 class ApplicationPolicy
 {
-    public function view(User $user, Application $application): bool
-    {
-        return $this->isApplicant($user, $application) || $this->isJobOwner($user, $application);
-    }
-
     public function update(User $user, Application $application): bool
     {
         return $this->isJobOwner($user, $application);
-    }
-
-    private function isApplicant(User $user, Application $application): bool
-    {
-        return $user->isCandidate() && $application->user_id === $user->id;
     }
 
     private function isJobOwner(User $user, Application $application): bool

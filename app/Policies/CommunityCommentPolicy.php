@@ -12,11 +12,15 @@ class CommunityCommentPolicy
 {
     public function update(User $user, CommunityComment $comment): bool
     {
-        return $user->is_active && $comment->user_id === $user->id;
+        return $user->is_active && ! $comment->post?->is_hidden && $comment->user_id === $user->id;
     }
 
     public function delete(User $user, CommunityComment $comment): bool
     {
-        return $user->isAdmin() || ($user->is_active && $comment->user_id === $user->id);
+        if (! $user->is_active) {
+            return false;
+        }
+
+        return $user->isAdmin() || (! $comment->post?->is_hidden && $comment->user_id === $user->id);
     }
 }

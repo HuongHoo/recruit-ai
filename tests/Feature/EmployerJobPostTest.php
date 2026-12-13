@@ -60,7 +60,10 @@ class EmployerJobPostTest extends TestCase
 
         $this->actingAs($employer)
             ->post(route('employer.jobs.store'), $this->validJobData(['salary_min' => 30, 'salary_max' => 10, 'category' => 'Không tồn tại']))
-            ->assertSessionHasErrors(['salary_max', 'category']);
+            ->assertSessionHasErrors([
+                'salary_max' => 'Lương tối đa phải lớn hơn hoặc bằng lương tối thiểu.',
+                'category',
+            ]);
     }
 
     public function test_employer_cannot_manage_other_employers_jobs_and_candidates_are_blocked(): void

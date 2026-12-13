@@ -26,8 +26,11 @@ class InterviewVoice
         $path = 'tts/'.sha1($voice."\n".$text).'.wav';
 
         if (! $disk->exists($path)) {
+            $models = array_filter(array_map('trim', explode(',', (string) config('services.gemini.tts_models'))));
+            $ttl = max(90, count($models) * (int) config('services.gemini.tts_timeout', 15) + 15);
+
             // Two requests for the same line (prefetch + "play now") must not both call the AI.
-            Cache::lock("tts:{$path}", 60)->block(45, function () use ($disk, $path, $text, $voice): void {
+            Cache::lock("tts:{$path}", $ttl)->block(45, function () use ($disk, $path, $text, $voice): void {
                 if (! $disk->exists($path)) {
                     $disk->put($path, $this->gemini->speech($text, $voice));
                 }

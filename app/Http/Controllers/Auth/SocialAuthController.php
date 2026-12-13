@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
 use Throwable;
@@ -93,11 +94,23 @@ class SocialAuthController extends Controller
         }
 
         $isNewUser = ! $user->exists;
+        $wasUnverifiedLocal = $account === null && $user->exists && $user->email_verified_at === null;
 
-        DB::transaction(function () use ($user, $account, $provider, $socialUser): void {
+        DB::transaction(function () use ($user, $account, $provider, $socialUser, $wasUnverifiedLocal): void {
             $user->avatar_url ??= $socialUser->getAvatar();
             $user->email_verified_at ??= now();
+
+            if ($wasUnverifiedLocal) {
+                // Prevent pre-account takeover: clear attacker-set password & revoke pre-existing sessions.
+                $user->password = null;
+                $user->remember_token = Str::random(60);
+            }
+
             $user->save();
+
+            if ($wasUnverifiedLocal && config('session.driver') === 'database') {
+                DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
+            }
 
             if ($account === null) {
                 $user->socialAccounts()->create([

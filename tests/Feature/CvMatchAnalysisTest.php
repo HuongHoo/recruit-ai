@@ -185,6 +185,7 @@ class CvMatchAnalysisTest extends TestCase
 
     public function test_job_page_shows_application_support_box_for_candidates(): void
     {
+        $this->travelTo('2026-06-15 10:00:00');
         $candidate = User::factory()->candidate()->create();
         Cv::factory()->for($candidate)->create();
         $job = JobPost::factory()->create(['deadline' => now()->addDays(5)]);

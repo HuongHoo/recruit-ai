@@ -19,19 +19,23 @@ class SendJobAlerts extends Command
     {
         $sent = 0;
 
-        JobAlert::query()->where('is_active', true)->with('user')->chunkById(200, function ($alerts) use (&$sent): void {
-            foreach ($alerts as $alert) {
-                $jobs = $alert->matchingJobs()->limit(self::MAX_JOBS_PER_EMAIL)->get();
+        JobAlert::query()
+            ->where('is_active', true)
+            ->whereRelation('user', 'is_active', true)
+            ->with('user')
+            ->chunkById(200, function ($alerts) use (&$sent): void {
+                foreach ($alerts as $alert) {
+                    $jobs = $alert->matchingJobs()->limit(self::MAX_JOBS_PER_EMAIL)->get();
 
-                if ($jobs->isEmpty()) {
-                    continue;
+                    if ($jobs->isEmpty()) {
+                        continue;
+                    }
+
+                    $alert->user->notify(new NewJobsForAlert($alert, $jobs));
+                    $alert->forceFill(['last_sent_at' => now()])->save();
+                    $sent++;
                 }
-
-                $alert->user->notify(new NewJobsForAlert($alert, $jobs));
-                $alert->forceFill(['last_sent_at' => now()])->save();
-                $sent++;
-            }
-        });
+            });
 
         $this->info("Đã gửi {$sent} email thông báo việc làm.");
 

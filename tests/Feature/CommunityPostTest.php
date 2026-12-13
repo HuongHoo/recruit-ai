@@ -81,6 +81,7 @@ class CommunityPostTest extends TestCase
 
     public function test_only_author_can_update_and_author_or_admin_can_delete(): void
     {
+        Storage::fake('public');
         $post = CommunityPost::factory()->create();
         $other = User::factory()->candidate()->create();
 

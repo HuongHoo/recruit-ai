@@ -142,7 +142,7 @@
                                 $candidate = $application->candidate;
                                 $profile = $candidate->candidateProfile;
                                 $parts = preg_split('/\s+/', trim($candidate->name));
-                                $score = $matchScores["{$application->user_id}-{$application->job_post_id}"] ?? null;
+                                $score = $application->cv_id ? ($matchScores["{$application->cv_id}-{$application->job_post_id}"] ?? null) : null;
                                 $isNew = $application->status === ApplicationStatus::Submitted;
                             @endphp
                             <li @class(['flex gap-3 rounded-xl border p-3 transition hover:border-teal-300 hover:shadow-sm', 'border-teal-200 bg-teal-50/30' => $isNew, 'border-slate-200' => ! $isNew])>

@@ -9,45 +9,9 @@
     @vite(['resources/css/app.css'])
 </head>
 @php
-    use App\Enums\UserRole;
-
     $user = auth()->user();
 
-    /** Full class strings are kept literal so Tailwind can detect them. */
-    $theme = match ($user->role) {
-        UserRole::Candidate => [
-            'sidebar' => 'bg-white border-r border-slate-200',
-            'brandIcon' => 'bg-blue-600 text-white',
-            'brandText' => 'text-slate-900',
-            'item' => 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
-            'active' => 'bg-blue-50 text-blue-700',
-            'section' => 'text-slate-400',
-            'avatar' => 'bg-blue-100 text-blue-700',
-            'badge' => 'bg-blue-100 text-blue-700',
-        ],
-        UserRole::Employer => [
-            'sidebar' => 'bg-white border-r border-slate-200',
-            'brandIcon' => 'bg-emerald-600 text-white',
-            'brandText' => 'text-slate-900',
-            'item' => 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
-            'active' => 'bg-emerald-50 text-emerald-700',
-            'section' => 'text-slate-400',
-            'avatar' => 'bg-emerald-100 text-emerald-700',
-            'badge' => 'bg-emerald-100 text-emerald-700',
-        ],
-        UserRole::Admin => [
-            'sidebar' => 'bg-slate-900',
-            'brandIcon' => 'bg-amber-500 text-slate-900',
-            'brandText' => 'text-white',
-            'item' => 'text-slate-300 hover:bg-white/10 hover:text-white',
-            'active' => 'bg-white/10 text-white',
-            'section' => 'text-slate-500',
-            'avatar' => 'bg-amber-100 text-amber-800',
-            'badge' => 'bg-amber-100 text-amber-800',
-        ],
-    };
-
-    /** Heroicons outline paths. */
+    /** Heroicons outline paths (shared with employer-shell). */
     $icons = [
         'home' => 'M3 12 12 3l9 9M5 10v10h5v-6h4v6h5V10',
         'user' => 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 14a7 7 0 0 0-7 7h14a7 7 0 0 0-7-7Z',
@@ -65,67 +29,44 @@
         'bell' => 'M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0v1a3 3 0 1 1-6 0v-1m6 0H9',
         'cog' => 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14.5 3h-4l-.4 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2l.4 2.6h4l.4-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z',
     ];
-
-    /**
-     * Sidebar menu per role. Items without a 'route' are features not built yet.
-     *
-     * @var array<string, array<int, array{label: string, icon: string, route?: string, active?: array<int, string>}>> $menu
-     */
-    $menu = match ($user->role) {
-        UserRole::Candidate => [
-            'Tổng quan' => [
-                ['label' => 'Bảng điều khiển', 'icon' => 'home', 'route' => 'candidate.dashboard'],
-            ],
-            'Tìm việc' => [
-                ['label' => 'Tìm việc làm', 'icon' => 'search', 'route' => 'jobs.index'],
-                ['label' => 'Việc đã ứng tuyển', 'icon' => 'send', 'route' => 'candidate.applications.index'],
-                ['label' => 'Việc đã lưu', 'icon' => 'heart', 'route' => 'candidate.saved-jobs.index'],
-                ['label' => 'Thông báo việc làm', 'icon' => 'bell', 'route' => 'candidate.job-alerts.index'],
-            ],
-            'Hồ sơ' => [
-                ['label' => 'Hồ sơ cá nhân', 'icon' => 'user', 'route' => 'candidate.profile.edit', 'active' => ['candidate.profile.*', 'candidate.educations.*', 'candidate.experiences.*']],
-                ['label' => 'Quản lý CV', 'icon' => 'doc', 'route' => 'candidate.cvs.index', 'active' => ['candidate.cvs.*']],
-            ],
-        ],
-        UserRole::Employer => [
-            'Tổng quan' => [
-                ['label' => 'Bảng điều khiển', 'icon' => 'home', 'route' => 'employer.dashboard'],
-            ],
-            'Tuyển dụng' => [
-                ['label' => 'Đăng tin mới', 'icon' => 'plus', 'route' => 'employer.jobs.create'],
-                ['label' => 'Tin tuyển dụng', 'icon' => 'briefcase', 'route' => 'employer.jobs.index', 'active' => ['employer.jobs.index', 'employer.jobs.show', 'employer.jobs.edit']],
-                ['label' => 'Hồ sơ ứng viên', 'icon' => 'users', 'route' => 'employer.applications.index', 'active' => ['employer.applications.*']],
-            ],
-            'Công ty' => [
-                ['label' => 'Hồ sơ công ty', 'icon' => 'building', 'route' => 'employer.company.edit'],
-            ],
-        ],
-        UserRole::Admin => [
-            'Tổng quan' => [
-                ['label' => 'Bảng điều khiển', 'icon' => 'home', 'route' => 'admin.dashboard'],
-                ['label' => 'Thống kê', 'icon' => 'chart'],
-            ],
-            'Quản lý' => [
-                ['label' => 'Người dùng', 'icon' => 'users', 'route' => 'admin.users.index'],
-                ['label' => 'Xác thực công ty', 'icon' => 'building', 'route' => 'admin.companies.index', 'active' => ['admin.companies.*'], 'badge' => \App\Models\Company::query()->where('status', \App\Enums\CompanyStatus::Pending)->count()],
-                ['label' => 'Duyệt tin tuyển dụng', 'icon' => 'shield'],
-                ['label' => 'Bài viết & sự kiện', 'icon' => 'doc', 'route' => 'admin.posts.index', 'active' => ['admin.posts.*']],
-                ['label' => 'Cộng đồng', 'icon' => 'chat', 'route' => 'admin.community.index', 'active' => ['admin.community.*'], 'badge' => \App\Models\CommunityReport::query()->whereNull('resolved_at')->count()],
-                ['label' => 'Đơn mua gói', 'icon' => 'chart', 'route' => 'admin.orders.index', 'active' => ['admin.orders.*'], 'badge' => \App\Models\Order::query()->where('status', 'pending')->count()],
-            ],
-            'Hệ thống' => [
-                ['label' => 'Cài đặt', 'icon' => 'cog'],
-            ],
-        ],
-    };
-
-    $initials = mb_strtoupper(mb_substr($user->name, 0, 1));
 @endphp
 @if ($user->isCandidate())
     @include('layouts.partials.candidate-shell')
 @elseif ($user->isEmployer())
     @include('layouts.partials.employer-shell')
 @else
+@php
+    $theme = [
+        'sidebar' => 'bg-slate-900',
+        'brandIcon' => 'bg-amber-500 text-slate-900',
+        'brandText' => 'text-white',
+        'item' => 'text-slate-300 hover:bg-white/10 hover:text-white',
+        'active' => 'bg-white/10 text-white',
+        'section' => 'text-slate-500',
+        'avatar' => 'bg-amber-100 text-amber-800',
+        'badge' => 'bg-amber-100 text-amber-800',
+    ];
+
+    $menu = [
+        'Tổng quan' => [
+            ['label' => 'Bảng điều khiển', 'icon' => 'home', 'route' => 'admin.dashboard'],
+            ['label' => 'Thống kê', 'icon' => 'chart'],
+        ],
+        'Quản lý' => [
+            ['label' => 'Người dùng', 'icon' => 'users', 'route' => 'admin.users.index'],
+            ['label' => 'Xác thực công ty', 'icon' => 'building', 'route' => 'admin.companies.index', 'active' => ['admin.companies.*'], 'badge' => $adminBadges['companies'] ?? 0],
+            ['label' => 'Duyệt tin tuyển dụng', 'icon' => 'shield'],
+            ['label' => 'Bài viết & sự kiện', 'icon' => 'doc', 'route' => 'admin.posts.index', 'active' => ['admin.posts.*']],
+            ['label' => 'Cộng đồng', 'icon' => 'chat', 'route' => 'admin.community.index', 'active' => ['admin.community.*'], 'badge' => $adminBadges['reports'] ?? 0],
+            ['label' => 'Đơn mua gói', 'icon' => 'chart', 'route' => 'admin.orders.index', 'active' => ['admin.orders.*'], 'badge' => $adminBadges['orders'] ?? 0],
+        ],
+        'Hệ thống' => [
+            ['label' => 'Cài đặt', 'icon' => 'cog'],
+        ],
+    ];
+
+    $initials = mb_strtoupper(mb_substr($user->name, 0, 1));
+@endphp
 <body class="h-full bg-slate-50 font-sans text-slate-800 antialiased">
     {{-- Mobile backdrop --}}
     <div id="sidebar-backdrop" class="fixed inset-0 z-30 hidden bg-slate-900/50 lg:hidden" onclick="toggleSidebar(false)"></div>
@@ -213,10 +154,6 @@
 
             @if ($errors->has('company') || $errors->has('user'))
                 <div class="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ $errors->first('company') ?: $errors->first('user') }}</div>
-            @endif
-
-            @if ($user->isEmployer() && ! request()->routeIs('employer.company.*'))
-                @include('employer.company._status-banner', ['company' => $user->company])
             @endif
 
             @yield('content')

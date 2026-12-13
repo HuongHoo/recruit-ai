@@ -115,7 +115,10 @@
                     <div class="space-y-3">
                         <h2 class="font-semibold text-slate-900">Việc làm tương tự</h2>
                         @foreach ($relatedJobs as $related)
-                            @include('jobs.partials.card', ['job' => $related])
+                            @include('jobs.partials.card', [
+                                'job' => $related,
+                                'isSaved' => $isCandidate ? in_array($related->id, $savedJobIds, true) : null,
+                            ])
                         @endforeach
                     </div>
                 @endif

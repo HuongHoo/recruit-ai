@@ -56,21 +56,7 @@ class VideoCvPublicController extends Controller
         $cv = $this->find($token)->cv;
         abort_if($cv === null, 404);
 
-        if (! $cv->isOnline()) {
-            return PrivateMedia::stream($cv->file_path, $cv->mime_type)
-                ->setContentDisposition($cv->isPdf() ? 'inline' : 'attachment', $cv->original_name, 'cv.'.pathinfo($cv->original_name, PATHINFO_EXTENSION));
-        }
-
-        $user = $cv->user;
-
-        return view('candidate.cvs.show', [
-            'cv' => $cv,
-            'user' => $user,
-            'profile' => $user->profile(),
-            'educations' => $user->educations()->get(),
-            'experiences' => $user->experiences()->get(),
-            'backUrl' => route('video-cv.public', $token),
-        ]);
+        return $cv->toResponse(route('video-cv.public', $token));
     }
 
     private function find(string $token): VideoCv

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Candidate;
 
-use App\Enums\CvType;
 use App\Http\Controllers\Controller;
 use App\Models\Cv;
 use App\Models\VideoCv;
@@ -188,7 +187,7 @@ class VideoCvController extends Controller
         }
 
         if ($request->hasFile('cv_file')) {
-            $videoCv->cv()->associate($this->storeUploadedCv($request));
+            $videoCv->cv()->associate(Cv::storeUpload($user, $request->file('cv_file'), errorKey: 'cv_file'));
         } else {
             $videoCv->cv_id = $validated['cv_id'] ?? null;
         }
@@ -262,31 +261,5 @@ class VideoCvController extends Controller
     private function ensureOwns(Request $request, VideoCvAnswer $answer): void
     {
         abort_unless($answer->videoCv()->where('user_id', $request->user()->id)->exists(), 404);
-    }
-
-    /**
-     * A CV uploaded from the Video CV form is saved to the candidate's CV list like any other upload.
-     */
-    private function storeUploadedCv(Request $request): Cv
-    {
-        $user = $request->user();
-        $max = config('recruitment.cv.max_per_user');
-
-        if ($user->cvs()->count() >= $max) {
-            throw ValidationException::withMessages(['cv_file' => "Bạn đã có {$max} CV. Hãy chọn một CV có sẵn hoặc xóa bớt CV cũ."]);
-        }
-
-        $file = $request->file('cv_file');
-        $cv = new Cv(['title' => pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)]);
-        $cv->type = CvType::Upload;
-        $cv->file_path = $file->store("cvs/{$user->id}", 'local');
-        $cv->original_name = $file->getClientOriginalName();
-        $cv->mime_type = $file->getMimeType();
-        $cv->file_size = $file->getSize();
-        $cv->is_default = ! $user->cvs()->exists();
-        $cv->user()->associate($user);
-        $cv->save();
-
-        return $cv;
     }
 }

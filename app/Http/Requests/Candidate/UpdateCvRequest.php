@@ -7,6 +7,13 @@ namespace App\Http\Requests\Candidate;
  */
 class UpdateCvRequest extends StoreOnlineCvRequest
 {
+    public function authorize(): bool
+    {
+        $cv = $this->route('cv');
+
+        return $cv !== null && (bool) $this->user()?->can('update', $cv);
+    }
+
     /**
      * @return array<string, array<int, mixed>>
      */

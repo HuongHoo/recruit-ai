@@ -39,9 +39,13 @@ class Order extends Model
     public static function place(User $user, array $items): self
     {
         return DB::transaction(function () use ($user, $items) {
+            do {
+                $code = 'DH'.now()->format('ymd').Str::upper(Str::random(6));
+            } while (self::query()->where('code', $code)->exists());
+
             $order = self::query()->create([
                 'user_id' => $user->id,
-                'code' => 'DH'.now()->format('ymd').Str::upper(Str::random(5)),
+                'code' => $code,
                 'total' => collect($items)->sum(fn ($i) => self::price($i['tier'], $i['days']) * $i['quantity']),
             ]);
 

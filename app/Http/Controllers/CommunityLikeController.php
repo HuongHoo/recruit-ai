@@ -18,14 +18,15 @@ class CommunityLikeController extends Controller
         abort_unless($post->isVisibleTo($request->user()), 404);
         Gate::authorize('interact', $post);
 
-        $liked = DB::transaction(function () use ($request, $post) {
-            $changes = $post->likes()->toggle($request->user()->id);
-            $post->likes_count = $post->likes()->count();
-            CommunityPost::withoutTimestamps(fn () => $post->save()); // updated_at = last edit by the author
+        [$liked, $likesCount] = DB::transaction(function () use ($request, $post): array {
+            $locked = CommunityPost::query()->whereKey($post->id)->lockForUpdate()->firstOrFail();
+            $changes = $locked->likes()->toggle($request->user()->id);
+            $locked->likes_count = $locked->likes()->count();
+            CommunityPost::withoutTimestamps(fn () => $locked->save()); // updated_at = last edit by the author
 
-            return $changes['attached'] !== [];
+            return [$changes['attached'] !== [], $locked->likes_count];
         });
 
-        return response()->json(['liked' => $liked, 'likes_count' => $post->likes_count]);
+        return response()->json(['liked' => $liked, 'likes_count' => $likesCount]);
     }
 }

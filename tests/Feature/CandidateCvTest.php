@@ -122,7 +122,7 @@ class CandidateCvTest extends TestCase
 
         $this->actingAs($user)->post(route('candidate.cvs.store'), [
             'title' => 'One too many', 'template' => 'modern', 'accent_color' => '#2563eb',
-        ])->assertSessionHasErrors('file');
+        ])->assertSessionHasErrors('title');
     }
 
     public function test_owner_can_download_uploaded_cv(): void

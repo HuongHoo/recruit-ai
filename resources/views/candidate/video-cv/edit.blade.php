@@ -485,7 +485,7 @@
                     const devices = await navigator.mediaDevices.enumerateDevices();
                     const fill = (select, kind, current) => {
                         const list = devices.filter((d) => d.kind === kind);
-                        select.innerHTML = list.map((d, i) => `<option value="${d.deviceId}">${d.label || (kind === 'videoinput' ? 'Camera ' : 'Micro ') + (i + 1)}</option>`).join('');
+                        select.replaceChildren(...list.map((d, i) => new Option(d.label || (kind === 'videoinput' ? 'Camera ' : 'Micro ') + (i + 1), d.deviceId)));
                         if (current) select.value = current;
                         select.disabled = list.length === 0;
                     };

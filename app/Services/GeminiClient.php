@@ -19,8 +19,8 @@ class GeminiClient
 {
     private const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent';
 
-    /** Statuses that mean "this model is busy right now", worth trying another model. */
-    private const OVERLOADED = [500, 502, 503, 504];
+    /** Statuses that mean "this model is busy or rate-limited right now", worth trying another model. */
+    private const OVERLOADED = [429, 500, 502, 503, 504];
 
     /** Model that produced the last successful response. */
     private ?string $usedModel = null;
@@ -58,6 +58,7 @@ class GeminiClient
         foreach ($this->models() as $model) {
             try {
                 $response = Http::withHeaders(['x-goog-api-key' => $key])
+                    ->connectTimeout(5)
                     ->timeout($timeout ?? config('services.gemini.timeout'))
                     ->post(sprintf(self::ENDPOINT, $model), $payload);
             } catch (ConnectionException $exception) {
@@ -111,6 +112,7 @@ class GeminiClient
         foreach ($models as $model) {
             try {
                 $response = Http::withHeaders(['x-goog-api-key' => $key])
+                    ->connectTimeout(5)
                     ->timeout(config('services.gemini.tts_timeout'))
                     ->post(sprintf(self::ENDPOINT, $model), $payload);
             } catch (ConnectionException $exception) {

@@ -17,12 +17,16 @@ class CommunityPostPolicy
 
     public function update(User $user, CommunityPost $post): bool
     {
-        return $user->is_active && $post->user_id === $user->id;
+        return $user->is_active && ! $post->is_hidden && $post->user_id === $user->id;
     }
 
     public function delete(User $user, CommunityPost $post): bool
     {
-        return $user->isAdmin() || ($user->is_active && $post->user_id === $user->id);
+        if (! $user->is_active) {
+            return false;
+        }
+
+        return $user->isAdmin() || (! $post->is_hidden && $post->user_id === $user->id);
     }
 
     /** Comment, like or report on a post: the post must be visible to this member. */

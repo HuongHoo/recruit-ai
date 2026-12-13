@@ -1,8 +1,4 @@
-{{-- Notification bell dropdown for the signed-in user. --}}
-@php
-    $unreadCount = auth()->user()->unreadNotifications()->count();
-    $recentNotifications = auth()->user()->notifications()->limit(5)->get();
-@endphp
+{{-- Notification bell dropdown for the signed-in user (data supplied by AppServiceProvider View Composer). --}}
 <details data-dropdown class="group relative">
     <summary class="relative grid size-10 cursor-pointer list-none place-items-center rounded-full text-slate-600 hover:bg-slate-100 group-open:bg-blue-50 group-open:text-blue-700 group-open:ring-2 group-open:ring-blue-600 [&::-webkit-details-marker]:hidden" aria-label="Thông báo">
         <svg class="size-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0a3 3 0 1 1-6 0m6 0H9"/></svg>

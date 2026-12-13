@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Company;
 use App\Models\JobPost;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class HomePageTest extends TestCase
@@ -45,10 +46,19 @@ class HomePageTest extends TestCase
 
     public function test_seeded_demo_data_is_vietnamese(): void
     {
+        Storage::fake('public');
         $this->seed();
 
         $this->assertSame(17, JobPost::count());
         $this->assertSame(0, JobPost::query()->where('description', 'not like', '%-%')->count());
         $this->get(route('home'))->assertOk()->assertSee('Lập trình viên PHP / Laravel');
+    }
+
+    public function test_guest_header_includes_mobile_navigation_menu(): void
+    {
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('aria-label="Mở menu"', false)
+            ->assertSee(route('login'), false);
     }
 }
