@@ -12,9 +12,9 @@
 @section('content')
     {{-- Product tabs --}}
     <div class="grid gap-3 md:grid-cols-3">
-        <div class="flex items-center gap-3 rounded-2xl bg-gradient-to-r from-[#0f3b3e] to-teal-700 px-4 py-4 text-white shadow-lg shadow-teal-900/20">
-            <span class="grid size-10 place-items-center rounded-xl border border-white/20 bg-white/10">⚡</span>
-            <span><span class="block font-semibold">Quảng bá tin tuyển dụng</span><span class="block text-xs text-teal-100">Đưa tin lên đầu, tiếp cận nhiều ứng viên hơn</span></span>
+        <div class="flex items-center gap-3 rounded-2xl border border-teal-100 bg-gradient-to-r from-teal-50 to-sky-50 px-4 py-4">
+            <span class="grid size-10 place-items-center rounded-xl border border-teal-100 bg-white">⚡</span>
+            <span><span class="block font-semibold text-slate-900">Quảng bá tin tuyển dụng</span><span class="block text-xs text-slate-500">Đưa tin lên đầu, tiếp cận nhiều ứng viên hơn</span></span>
         </div>
     </div>
 

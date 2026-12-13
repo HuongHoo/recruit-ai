@@ -13,20 +13,20 @@
 
 @section('content')
     {{-- Welcome --}}
-    <section class="relative overflow-hidden rounded-2xl bg-[#0b1724] px-6 py-6 text-white sm:px-8">
-        <div class="pointer-events-none absolute -top-16 -right-10 size-56 rounded-full bg-teal-500/20 blur-2xl"></div>
+    <section class="relative overflow-hidden rounded-2xl border border-teal-100 bg-gradient-to-r from-teal-50 via-[#f1f8f9] to-sky-50 px-6 py-6 sm:px-8">
+        <div class="pointer-events-none absolute -top-16 -right-10 size-56 rounded-full bg-teal-200/40 blur-2xl"></div>
         <div class="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <p class="text-sm text-teal-300">{{ $greeting }}, {{ auth()->user()->name }} 👋</p>
-                <h2 class="mt-1 text-2xl font-bold">{{ $company->name ?? 'Chào mừng bạn đến khu vực tuyển dụng' }}</h2>
-                <p class="mt-1 text-sm text-slate-300">
-                    Bạn có <span class="font-semibold text-white">{{ $unreadCount }}</span> hồ sơ chưa xem và
-                    <span class="font-semibold text-white">{{ $newThisWeek }}</span> hồ sơ mới trong 7 ngày qua.
+                <p class="text-sm text-teal-700">{{ $greeting }}, {{ auth()->user()->name }} 👋</p>
+                <h2 class="mt-1 text-2xl font-bold text-slate-900">{{ $company->name ?? 'Chào mừng bạn đến khu vực tuyển dụng' }}</h2>
+                <p class="mt-1 text-sm text-slate-600">
+                    Bạn có <span class="font-semibold text-teal-700">{{ $unreadCount }}</span> hồ sơ chưa xem và
+                    <span class="font-semibold text-teal-700">{{ $newThisWeek }}</span> hồ sơ mới trong 7 ngày qua.
                 </p>
             </div>
             <div class="flex shrink-0 gap-2">
-                <a href="{{ route('employer.applications.index') }}" class="rounded-lg border border-white/20 px-4 py-2.5 text-sm font-semibold hover:bg-white/10">Xem ứng viên</a>
-                <a href="{{ route('employer.jobs.create') }}" class="inline-flex items-center gap-1.5 rounded-lg bg-teal-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-400">
+                <a href="{{ route('employer.applications.index') }}" class="rounded-lg border border-teal-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-teal-50">Xem ứng viên</a>
+                <a href="{{ route('employer.jobs.create') }}" class="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-700">
                     <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 5v14m-7-7h14"/></svg>
                     Tạo tin tuyển dụng
                 </a>
