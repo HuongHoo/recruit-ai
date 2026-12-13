@@ -40,8 +40,9 @@ class EmployerDashboardTest extends TestCase
             ->assertOk()
             ->assertSee('Công ty Cài Đặt')
             ->assertSee('Thông tin công ty')
-            ->assertSee('Thiết lập quy trình tuyển dụng')
-            ->assertSee('href="'.route('employer.company.edit').'"', false);
+            ->assertSee('href="'.route('employer.company.edit').'"', false)
+            ->assertSee('href="'.route('employer.kpi').'"', false)
+            ->assertDontSee('Sắp có');
     }
 
     public function test_company_info_saves_contact_email_and_address(): void

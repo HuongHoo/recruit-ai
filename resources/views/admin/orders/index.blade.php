@@ -38,6 +38,10 @@
                                         @csrf @method('PATCH')
                                         <button class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">Xác nhận đã thanh toán</button>
                                     </form>
+                                    <form method="POST" action="{{ route('admin.orders.cancel', $order) }}" class="mt-1.5" onsubmit="return confirm('Hủy đơn {{ $order->code }}? Dùng khi không nhận được chuyển khoản.')">
+                                        @csrf @method('PATCH')
+                                        <button class="text-xs font-semibold text-slate-500 hover:text-red-600">Hủy đơn</button>
+                                    </form>
                                 @else
                                     <span class="{{ $order->status->badgeClasses() }} rounded-full px-2.5 py-0.5 text-xs font-semibold">{{ $order->status->label() }}</span>
                                 @endif

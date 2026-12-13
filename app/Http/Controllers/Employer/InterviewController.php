@@ -77,7 +77,7 @@ class InterviewController extends Controller
             'interviewers' => Interview::query()->ownedBy($user)->whereNotNull('interviewer')->distinct()->orderBy('interviewer')->pluck('interviewer'),
             'applications' => Application::query()
                 ->whereRelation('jobPost', 'user_id', $user->id)
-                ->whereNotIn('status', [ApplicationStatus::Rejected])
+                ->whereNotIn('status', [ApplicationStatus::Passed, ApplicationStatus::Rejected, ApplicationStatus::Withdrawn])
                 ->with(['candidate', 'jobPost'])->latest()->get(),
             'preselect' => $filters['application'] ?? null,
             'types' => InterviewType::cases(),
@@ -88,6 +88,10 @@ class InterviewController extends Controller
     {
         $application = Application::query()->findOrFail($request->integer('application_id'));
         abort_unless($request->user()->can('update', $application), 403);
+
+        if ($application->status->isFinal()) {
+            return back()->withErrors(['application_id' => "Hồ sơ đang ở trạng thái \"{$application->status->label()}\", không thể đặt lịch phỏng vấn."])->withInput();
+        }
 
         $interview = $application->interviews()->create($request->safe()->except('application_id'));
 

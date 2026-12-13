@@ -36,7 +36,29 @@ class JobPost extends Model
             'promotion_priority' => 'integer',
             'salary_min' => 'integer',
             'salary_max' => 'integer',
+            'hidden_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Whether an admin has taken the post down for breaking the posting rules.
+     */
+    public function isHiddenByAdmin(): bool
+    {
+        return $this->hidden_at !== null;
+    }
+
+    /**
+     * Takes the post off the public site; the employer cannot bring it back.
+     */
+    public function hideByAdmin(User $admin, string $reason): void
+    {
+        $this->forceFill(['hidden_at' => now(), 'hidden_reason' => $reason, 'hidden_by' => $admin->id])->save();
+    }
+
+    public function unhideByAdmin(): void
+    {
+        $this->forceFill(['hidden_at' => null, 'hidden_reason' => null, 'hidden_by' => null])->save();
     }
 
     /**
@@ -56,11 +78,10 @@ class JobPost extends Model
     }
 
     /**
-     * Jobs visible to candidates: open and not past their deadline.
+     * Promoted jobs first (higher package first), then the rest by newest.
      *
      * @param  Builder<JobPost>  $query
      */
-    /** Promoted jobs first (higher package first), then the rest by newest. */
     #[Scope]
     protected function promotedFirst(Builder $query): void
     {
@@ -83,10 +104,17 @@ class JobPost extends Model
         return $package ? ['tier' => $this->promotion_tier, 'name' => $package['name'], 'features' => $package['features']] : null;
     }
 
+    /**
+     * Jobs visible to candidates: open, not past their deadline, not hidden by an admin,
+     * from an active employer with a verified company.
+     *
+     * @param  Builder<JobPost>  $query
+     */
     #[Scope]
     protected function visible(Builder $query): void
     {
         $query->where('status', JobPostStatus::Open)
+            ->whereNull('hidden_at')
             ->where(fn (Builder $q) => $q->whereNull('deadline')->orWhereDate('deadline', '>=', today()))
             ->whereRelation('employer', 'is_active', true)
             ->whereRelation('employer.company', 'status', CompanyStatus::Verified);
@@ -127,6 +155,7 @@ class JobPost extends Model
     public function isVisible(): bool
     {
         return $this->status === JobPostStatus::Open
+            && ! $this->isHiddenByAdmin()
             && ($this->deadline === null || $this->deadline->gte(today()))
             && (bool) $this->employer?->is_active
             && (bool) $this->employer?->hasVerifiedCompany();

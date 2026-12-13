@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ApplicationStatus;
+use App\Enums\InterviewStatus;
 use Database\Factories\ApplicationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -56,9 +57,6 @@ class Application extends Model
     }
 
     /**
-     * Changes the status and reports whether it actually changed.
-     */
-    /**
      * @return HasMany<Interview, $this>
      */
     public function interviews(): HasMany
@@ -66,13 +64,33 @@ class Application extends Model
         return $this->hasMany(Interview::class)->orderBy('scheduled_at');
     }
 
+    /**
+     * Changes the status and reports whether it actually changed.
+     * A move the lifecycle does not allow (e.g. out of a final status) is ignored.
+     */
     public function moveTo(ApplicationStatus $status): bool
     {
-        if ($this->status === $status) {
+        if (! $this->status->canMoveTo($status)) {
             return false;
         }
 
         $this->forceFill(['status' => $status, 'status_changed_at' => now()])->save();
+
+        return true;
+    }
+
+    /**
+     * The candidate pulls out: the application is closed and upcoming interviews are cancelled.
+     */
+    public function withdraw(): bool
+    {
+        if (! $this->moveTo(ApplicationStatus::Withdrawn)) {
+            return false;
+        }
+
+        $this->interviews()
+            ->where('status', InterviewStatus::Scheduled)
+            ->update(['status' => InterviewStatus::Cancelled]);
 
         return true;
     }

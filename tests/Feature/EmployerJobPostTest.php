@@ -54,6 +54,41 @@ class EmployerJobPostTest extends TestCase
         $this->assertModelMissing($job);
     }
 
+    public function test_job_post_with_applications_cannot_be_deleted(): void
+    {
+        $application = Application::factory()->create();
+        $job = $application->jobPost;
+
+        $this->actingAs($job->employer)
+            ->delete(route('employer.jobs.destroy', $job))
+            ->assertSessionHasErrors(['job' => 'Tin đã có hồ sơ ứng tuyển nên không thể xóa. Bạn có thể đóng tin để ngừng nhận hồ sơ.']);
+
+        $this->assertModelExists($job);
+        $this->assertModelExists($application);
+    }
+
+    public function test_closing_a_job_post_stops_new_applications_but_keeps_applicants(): void
+    {
+        $application = Application::factory()->create();
+        $job = $application->jobPost;
+
+        $this->actingAs($job->employer)->patch(route('employer.jobs.close', $job))->assertRedirect();
+
+        $this->assertFalse($job->fresh()->isVisible());
+        $this->assertModelExists($application);
+    }
+
+    public function test_employer_cannot_close_another_employers_job_post(): void
+    {
+        $job = JobPost::factory()->create();
+
+        $this->actingAs(User::factory()->employer()->create())
+            ->patch(route('employer.jobs.close', $job))
+            ->assertForbidden();
+
+        $this->assertTrue($job->fresh()->isVisible());
+    }
+
     public function test_job_post_validation(): void
     {
         $employer = User::factory()->employer()->create();

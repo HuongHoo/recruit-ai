@@ -159,4 +159,12 @@ class JobPostFactory extends Factory
     {
         return $this->state(fn (): array => ['deadline' => now()->subDay()]);
     }
+
+    /**
+     * Taken down by an admin for breaking the posting rules.
+     */
+    public function hiddenByAdmin(): static
+    {
+        return $this->state(fn (): array => ['hidden_at' => now(), 'hidden_reason' => 'Tin có nội dung không đúng quy định.']);
+    }
 }

@@ -91,9 +91,26 @@ class JobPostController extends Controller
     {
         Gate::authorize('delete', $job);
 
+        // Candidates keep their application history, so a post that received applications can only be closed.
+        if ($job->applications()->exists()) {
+            return back()->withErrors(['job' => 'Tin đã có hồ sơ ứng tuyển nên không thể xóa. Bạn có thể đóng tin để ngừng nhận hồ sơ.']);
+        }
+
         $job->delete();
 
         return redirect()->route('employer.jobs.index')->with('status', 'Đã xóa tin tuyển dụng.');
+    }
+
+    /**
+     * Stops accepting applications while keeping the post and its applicants.
+     */
+    public function close(JobPost $job): RedirectResponse
+    {
+        Gate::authorize('update', $job);
+
+        $job->update(['status' => JobPostStatus::Closed]);
+
+        return back()->with('status', "Đã đóng tin \"{$job->title}\".");
     }
 
     private function form(JobPost $job): View

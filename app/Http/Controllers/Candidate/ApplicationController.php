@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Candidate\ApplyJobRequest;
 use App\Models\Application;
 use App\Models\JobPost;
+use App\Notifications\ApplicationWithdrawn;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,5 +57,21 @@ class ApplicationController extends Controller
         }
 
         return redirect()->route('candidate.applications.index')->with('status', "Đã nộp hồ sơ ứng tuyển \"{$job->title}\".");
+    }
+
+    /**
+     * The candidate pulls out of an application that has no final decision yet.
+     */
+    public function withdraw(Request $request, Application $application): RedirectResponse
+    {
+        abort_unless($application->user_id === $request->user()->id, 404);
+
+        if (! $application->withdraw()) {
+            return back()->withErrors(['application' => "Hồ sơ đang ở trạng thái \"{$application->status->label()}\", không thể rút."]);
+        }
+
+        $application->jobPost->employer->notify(new ApplicationWithdrawn($application));
+
+        return back()->with('status', "Đã rút hồ sơ ứng tuyển \"{$application->jobPost->title}\".");
     }
 }

@@ -61,4 +61,12 @@ class HomePageTest extends TestCase
             ->assertSee('aria-label="Mở menu"', false)
             ->assertSee(route('login'), false);
     }
+
+    public function test_missing_job_shows_vietnamese_404_page_without_internal_details(): void
+    {
+        $this->get('/jobs/999999')
+            ->assertNotFound()
+            ->assertSee('Không tìm thấy trang')
+            ->assertDontSee('App\\Models');
+    }
 }

@@ -129,9 +129,12 @@
                 </div>
             @endif
 
-            @if ($errors->has('company') || $errors->has('user'))
-                <div class="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ $errors->first('company') ?: $errors->first('user') }}</div>
-            @endif
+            @foreach (['company', 'user', 'job', 'application_id'] as $flashErrorKey)
+                @if ($errors->has($flashErrorKey))
+                    <div class="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ $errors->first($flashErrorKey) }}</div>
+                    @break
+                @endif
+            @endforeach
 
             @unless (request()->routeIs('employer.company.*'))
                 @include('employer.company._status-banner', ['company' => $company])

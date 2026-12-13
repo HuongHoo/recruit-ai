@@ -56,7 +56,10 @@
                                     'rounded-full px-2.5 py-0.5 text-xs font-semibold',
                                     'bg-teal-100 text-teal-700' => $job->isVisible(),
                                     'bg-slate-100 text-slate-600' => ! $job->isVisible(),
-                                ])>{{ $job->isVisible() ? 'Đang hiển thị' : ($job->status->value === 'closed' ? 'Đã đóng' : 'Hết hạn') }}</span>
+                                ])>{{ $job->isVisible() ? 'Đang hiển thị' : ($job->isHiddenByAdmin() ? 'Bị Quản trị viên ẩn' : ($job->status->value === 'closed' ? 'Đã đóng' : 'Hết hạn')) }}</span>
+                                @if ($job->isHiddenByAdmin())
+                                    <p class="mt-1 max-w-xs text-xs text-red-700">Lý do: {{ $job->hidden_reason }}</p>
+                                @endif
                             </td>
                             <td class="px-5 py-4 text-slate-600">{{ $job->deadline?->format('d/m/Y') ?? '—' }}</td>
                             <td class="px-5 py-4">
@@ -68,11 +71,19 @@
                             <td class="px-5 py-4 text-right whitespace-nowrap">
                                 <a href="{{ route('jobs.show', $job) }}" target="_blank" class="rounded-lg px-2.5 py-1.5 font-medium text-slate-600 hover:bg-slate-100">Xem</a>
                                 <a href="{{ route('employer.jobs.edit', $job) }}" class="rounded-lg px-2.5 py-1.5 font-medium text-slate-600 hover:bg-slate-100">Sửa</a>
-                                <form method="POST" action="{{ route('employer.jobs.destroy', $job) }}" class="inline" onsubmit="return confirm(@js('Xóa tin "'.$job->title.'" và toàn bộ hồ sơ ứng tuyển?'))">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="rounded-lg px-2.5 py-1.5 font-medium text-red-600 hover:bg-red-50">Xóa</button>
-                                </form>
+                                @if ($job->applications_count === 0)
+                                    <form method="POST" action="{{ route('employer.jobs.destroy', $job) }}" class="inline" onsubmit="return confirm(@js('Xóa tin "'.$job->title.'"?'))">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="rounded-lg px-2.5 py-1.5 font-medium text-red-600 hover:bg-red-50">Xóa</button>
+                                    </form>
+                                @elseif ($job->status->value === 'open')
+                                    <form method="POST" action="{{ route('employer.jobs.close', $job) }}" class="inline" onsubmit="return confirm(@js('Đóng tin "'.$job->title.'"? Ứng viên sẽ không nộp hồ sơ mới được nữa.'))">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit" class="rounded-lg px-2.5 py-1.5 font-medium text-amber-700 hover:bg-amber-50" title="Tin đã có hồ sơ ứng tuyển nên không xóa được, chỉ có thể đóng">Đóng tin</button>
+                                    </form>
+                                @endif
                             </td>
                         </tr>
                     @endforeach

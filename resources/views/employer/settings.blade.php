@@ -9,16 +9,9 @@
     /** [title, description, icon path, route name|null] — null = not built yet. */
     $cards = [
         ['Thông tin công ty', 'Quản lý hồ sơ công ty, logo, điều khoản sử dụng và thông tin liên hệ.', 'M4 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17m-12 0h16m-4 0V9h3a1 1 0 0 1 1 1v11M8 7h4M8 11h4M8 15h4', 'employer.company.edit'],
-        ['Thống kê sử dụng', 'Theo dõi chi tiết mức độ sử dụng các tính năng trong gói của công ty.', 'M5 20V12m5 8V8m5 12v-6m5 6V4', null],
-        ['Thành viên nhóm', 'Quản lý thành viên nhóm và mời người dùng mới vào công ty.', 'M17 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1m18 0v-1a4 4 0 0 0-3-3.9M14 4.1a4 4 0 0 1 0 7.8M14 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z', null],
-        ['Quản lý KPI', 'Thiết lập chỉ tiêu và theo dõi thống kê hiệu suất của nhân viên.', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-5a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0-3a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z', null],
-        ['Danh mục', 'Quản lý danh mục riêng của công ty.', 'M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9Zm5-4h.01', null],
-        ['Nguồn ứng viên', 'Quản lý các nguồn ứng viên đến từ đâu (Facebook, Website, LinkedIn, v.v.)', 'M17 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1m18 0v-1a4 4 0 0 0-3-3.9M14 4.1a4 4 0 0 1 0 7.8M14 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z', null],
-        ['Mẫu email', 'Quản lý mẫu email cho công ty của bạn.', 'M4 6h16v12H4V6Zm0 0 8 7 8-7', null],
-        ['Cấu hình email gửi', 'Xác thực địa chỉ email và gửi email thử nghiệm để đảm bảo hệ thống hoạt động đúng.', 'M4 6h16v12H4V6Zm0 0 8 7 8-7', null],
-        ['Cài đặt lịch phỏng vấn', 'Cấu hình thông báo email và thời gian gửi thông báo trước lịch phỏng vấn.', 'M8 3v3m8-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z', null],
-        ['Thiết lập quy trình tuyển dụng', 'Quản lý các trạng thái, thứ tự hiển thị và mẫu email khi chuyển trạng thái.', 'M4 5h4v14H4V5Zm6 0h4v14h-4V5Zm6 0h4v14h-4V5Z', null],
-        ['Điều khoản thỏa thuận', 'Quản lý nội dung điều khoản hiển thị cho ứng viên.', 'M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm2 9h6m-6 4h6', null],
+        ['Theo dõi tiến độ & KPI', 'Thống kê hồ sơ nhận được, phỏng vấn và kết quả tuyển dụng theo tuần.', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-5a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0-3a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z', 'employer.kpi'],
+        ['Lịch phỏng vấn', 'Lên lịch, đổi lịch và theo dõi các buổi phỏng vấn dạng danh sách hoặc lịch tháng.', 'M8 3v3m8-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z', 'employer.interviews.index'],
+        ['Gói dịch vụ đã mua', 'Xem đơn hàng, gói chưa dùng và gắn gói quảng bá cho tin tuyển dụng.', 'M21 8 12 3 3 8m18 0-9 5m9-5v8l-9 5m0-8L3 8m9 5v8M3 8v8l9 5', 'employer.purchased.index'],
     ];
 @endphp
 

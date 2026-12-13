@@ -3,13 +3,18 @@
 namespace App\Notifications;
 
 use App\Models\Interview;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * In-app (bell) notification telling the candidate an interview was scheduled, changed or cancelled.
+ * Tells the candidate by email and bell notification that an interview was scheduled, changed or cancelled.
  */
-class InterviewScheduled extends Notification
+class InterviewScheduled extends Notification implements ShouldQueue
 {
+    use Queueable;
+
     /**
      * @param  'scheduled'|'rescheduled'|'cancelled'  $kind
      */
@@ -20,7 +25,25 @@ class InterviewScheduled extends Notification
      */
     public function via(object $notifiable): array
     {
-        return ['database'];
+        return ['mail', 'database'];
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        $data = $this->toArray($notifiable);
+        $message = (new MailMessage)
+            ->subject($data['title'].' — '.$this->interview->application->jobPost->title)
+            ->greeting("Xin chào {$notifiable->name},")
+            ->line($data['message']);
+
+        if ($this->kind !== 'cancelled') {
+            $message->line("Thời lượng dự kiến: {$this->interview->duration_minutes} phút.");
+            if ($this->interview->note) {
+                $message->line("Ghi chú từ nhà tuyển dụng: {$this->interview->note}");
+            }
+        }
+
+        return $message->action('Xem chi tiết', $data['url']);
     }
 
     /**

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\CommunityController as AdminCommunityController;
 use App\Http\Controllers\Admin\CompanyController as AdminCompanyController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboard;
+use App\Http\Controllers\Admin\JobPostController as AdminJobPostController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\PostController as AdminPostController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
@@ -146,6 +147,7 @@ Route::middleware(['auth', 'role:candidate'])->prefix('candidate')->name('candid
 
     Route::get('/applications', [ApplicationController::class, 'index'])->name('applications.index');
     Route::post('/jobs/{job}/apply', [ApplicationController::class, 'store'])->name('applications.store')->middleware('throttle:20,1');
+    Route::patch('/applications/{application}/withdraw', [ApplicationController::class, 'withdraw'])->name('applications.withdraw');
 
     Route::get('/jobs/{job}/match', [CvMatchController::class, 'show'])->name('cv-match.show');
     Route::post('/jobs/{job}/match', [CvMatchController::class, 'store'])->name('cv-match.store')->middleware('throttle:5,1');
@@ -189,6 +191,7 @@ Route::middleware(['auth', 'role:employer'])->prefix('employer')->name('employer
     // Only verified companies may publish or change job posts.
     Route::resource('jobs', JobPostController::class)->only(['create', 'store', 'edit', 'update'])->middleware('company.verified');
     Route::resource('jobs', JobPostController::class)->only(['index', 'show', 'destroy']);
+    Route::patch('/jobs/{job}/close', [JobPostController::class, 'close'])->name('jobs.close');
 
     Route::get('/applications', [EmployerApplicationController::class, 'index'])->name('applications.index');
     Route::get('/applications/{application}', [EmployerApplicationController::class, 'show'])->name('applications.show');
@@ -226,6 +229,10 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::patch('/companies/{company}/approve', [AdminCompanyController::class, 'approve'])->name('companies.approve');
     Route::patch('/companies/{company}/reject', [AdminCompanyController::class, 'reject'])->name('companies.reject');
 
+    Route::get('/jobs', [AdminJobPostController::class, 'index'])->name('jobs.index');
+    Route::patch('/jobs/{job}/hide', [AdminJobPostController::class, 'hide'])->name('jobs.hide');
+    Route::patch('/jobs/{job}/unhide', [AdminJobPostController::class, 'unhide'])->name('jobs.unhide');
+
     Route::resource('posts', AdminPostController::class)->except('show');
 
     Route::prefix('/cong-dong')->name('community.')->group(function () {
@@ -239,6 +246,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders.index');
     Route::patch('/orders/{order}/confirm', [AdminOrderController::class, 'confirm'])->name('orders.confirm');
+    Route::patch('/orders/{order}/cancel', [AdminOrderController::class, 'cancel'])->name('orders.cancel');
 
     Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
     Route::patch('/users/{user}/toggle-active', [AdminUserController::class, 'toggleActive'])->name('users.toggle-active');

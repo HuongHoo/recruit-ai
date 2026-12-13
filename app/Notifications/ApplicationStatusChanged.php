@@ -10,7 +10,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Emails the candidate when the employer moves their application to a decisive status.
+ * Emails the candidate (and adds a bell notification) when the employer moves their application to a decisive status.
  */
 class ApplicationStatusChanged extends Notification implements ShouldQueue
 {
@@ -23,7 +23,7 @@ class ApplicationStatusChanged extends Notification implements ShouldQueue
      */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['mail', 'database'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -44,6 +44,26 @@ class ApplicationStatusChanged extends Notification implements ShouldQueue
         };
 
         return $message->action('Xem đơn ứng tuyển', route('candidate.applications.index'));
+    }
+
+    /**
+     * @return array{icon: string, title: string, message: string, url: string}
+     */
+    public function toArray(object $notifiable): array
+    {
+        $job = $this->application->jobPost;
+        $status = $this->application->status;
+
+        return [
+            'icon' => $status === ApplicationStatus::Interview ? 'calendar' : 'target',
+            'title' => "Hồ sơ ứng tuyển: {$status->label()}",
+            'message' => match ($status) {
+                ApplicationStatus::Interview => "{$job->company_name} muốn mời bạn phỏng vấn vị trí {$job->title}.",
+                ApplicationStatus::Passed => "Chúc mừng! Bạn đã đạt vòng tuyển chọn vị trí {$job->title} tại {$job->company_name}.",
+                default => "Hồ sơ vị trí {$job->title} tại {$job->company_name} chưa phù hợp lần này.",
+            },
+            'url' => route('candidate.applications.index'),
+        ];
     }
 
     /**

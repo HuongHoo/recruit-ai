@@ -48,7 +48,16 @@
                                 </p>
                             @endforeach
                         </div>
-                        <span class="{{ $application->status->badgeClasses() }} self-start rounded-full px-3 py-1 text-xs font-semibold sm:self-center">{{ $application->status->label() }}</span>
+                        <div class="flex flex-col items-start gap-2 sm:items-end">
+                            <span class="{{ $application->status->badgeClasses() }} rounded-full px-3 py-1 text-xs font-semibold">{{ $application->status->label() }}</span>
+                            @if ($application->status->canMoveTo(ApplicationStatus::Withdrawn))
+                                <form method="POST" action="{{ route('candidate.applications.withdraw', $application) }}" onsubmit="return confirm(@js('Rút hồ sơ ứng tuyển vị trí "'.$application->jobPost->title.'"? Lịch phỏng vấn sắp tới (nếu có) sẽ bị hủy và bạn không thể nộp lại tin này.'))">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit" class="text-xs font-medium text-slate-500 hover:text-red-600">Rút hồ sơ</button>
+                                </form>
+                            @endif
+                        </div>
                     </li>
                 @endforeach
             </ul>

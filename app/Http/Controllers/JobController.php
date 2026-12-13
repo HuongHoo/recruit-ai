@@ -32,7 +32,7 @@ class JobController extends Controller
         $user = $request->user();
         $isOwner = $user?->id === $job->user_id;
 
-        abort_unless($job->isVisible() || $isOwner, 404);
+        abort_unless($job->isVisible() || $isOwner || (bool) $user?->isAdmin(), 404);
 
         $isCandidate = (bool) $user?->isCandidate();
         $savedJobIds = $isCandidate ? $user->savedJobs()->pluck('job_posts.id')->all() : [];

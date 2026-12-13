@@ -6,7 +6,7 @@
 @php
     $doneSteps = collect($checklist)->where(1, true)->count();
     $maxTrend = max(1, $trend->max('total'));
-    $pipelineColors = ['submitted' => 'bg-slate-400', 'viewed' => 'bg-sky-500', 'interview' => 'bg-amber-500', 'passed' => 'bg-teal-500', 'rejected' => 'bg-red-400'];
+    $pipelineColors = ['submitted' => 'bg-slate-400', 'viewed' => 'bg-sky-500', 'interview' => 'bg-amber-500', 'passed' => 'bg-teal-500', 'rejected' => 'bg-red-400', 'withdrawn' => 'bg-zinc-300'];
     $hour = now()->hour;
     $greeting = $hour < 11 ? 'Chào buổi sáng' : ($hour < 18 ? 'Chào buổi chiều' : 'Chào buổi tối');
 @endphp

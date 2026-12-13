@@ -86,6 +86,11 @@
                     </form>
                 @endforeach
             </div>
+            @if ($application->status->isFinal())
+                <p class="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                    {{ $application->status === \App\Enums\ApplicationStatus::Withdrawn ? 'Ứng viên đã rút hồ sơ này.' : 'Hồ sơ đã có kết quả cuối cùng, không thể đổi trạng thái.' }}
+                </p>
+            @endif
             @error('status') <p class="form-error">{{ $message }}</p> @enderror
 
             <div class="mt-6 border-t border-slate-100 pt-5">

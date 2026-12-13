@@ -16,12 +16,6 @@
             <span class="grid size-10 place-items-center rounded-xl border border-white/20 bg-white/10">⚡</span>
             <span><span class="block font-semibold">Quảng bá tin tuyển dụng</span><span class="block text-xs text-teal-100">Đưa tin lên đầu, tiếp cận nhiều ứng viên hơn</span></span>
         </div>
-        @foreach ([['Quảng bá doanh nghiệp', 'Đưa doanh nghiệp lên trang chủ'], ['Quản lý tuyển dụng', 'AI đọc CV, quản lý ứng viên ở một nơi']] as [$title, $text])
-            <div class="flex cursor-not-allowed items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-4 opacity-70" title="Chức năng sắp ra mắt">
-                <span class="grid size-10 place-items-center rounded-xl border border-teal-100 bg-teal-50 text-teal-600">▦</span>
-                <span><span class="flex items-center gap-2 font-semibold text-slate-900">{{ $title }} <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500">Sắp có</span></span><span class="block text-xs text-slate-500">{{ $text }}</span></span>
-            </div>
-        @endforeach
     </div>
 
     {{-- Promo / pending notice --}}

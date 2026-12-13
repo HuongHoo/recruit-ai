@@ -125,7 +125,10 @@ class ApplicationController extends Controller
             'candidate' => $candidate,
             'profile' => $candidate->profile(),
             'videoCv' => $candidate->videoCv()->with('answers')->first(),
-            'statuses' => ApplicationStatus::employerSettable(),
+            'statuses' => array_values(array_filter(
+                ApplicationStatus::employerSettable(),
+                fn (ApplicationStatus $status) => $status === $application->status || $application->status->canMoveTo($status),
+            )),
         ]);
     }
 
@@ -138,6 +141,10 @@ class ApplicationController extends Controller
         ]);
 
         $status = ApplicationStatus::from($validated['status']);
+
+        if ($status !== $application->status && ! $application->status->canMoveTo($status)) {
+            return back()->withErrors(['status' => "Không thể chuyển hồ sơ từ \"{$application->status->label()}\" sang \"{$status->label()}\"."]);
+        }
 
         if ($application->moveTo($status) && ApplicationStatusChanged::shouldNotify($status)) {
             $application->candidate->notify(new ApplicationStatusChanged($application));

@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Admin confirms package orders once the bank transfer has arrived.
+ * Admin confirms package orders once the bank transfer has arrived, or cancels those that never get paid.
  */
 class OrderController extends Controller
 {
@@ -33,5 +33,16 @@ class OrderController extends Controller
         $order->markPaid($request->user());
 
         return back()->with('status', "Đã xác nhận thanh toán đơn {$order->code}.");
+    }
+
+    /**
+     * Cancels an order whose transfer never arrived, so it stops waiting in the queue.
+     */
+    public function cancel(Order $order): RedirectResponse
+    {
+        abort_unless($order->status === OrderStatus::Pending, 422);
+        $order->update(['status' => OrderStatus::Cancelled]);
+
+        return back()->with('status', "Đã hủy đơn {$order->code}.");
     }
 }

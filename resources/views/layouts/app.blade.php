@@ -49,19 +49,15 @@
 
     $menu = [
         'Tổng quan' => [
-            ['label' => 'Bảng điều khiển', 'icon' => 'home', 'route' => 'admin.dashboard'],
-            ['label' => 'Thống kê', 'icon' => 'chart'],
+            ['label' => 'Bảng điều khiển & thống kê', 'icon' => 'home', 'route' => 'admin.dashboard'],
         ],
         'Quản lý' => [
             ['label' => 'Người dùng', 'icon' => 'users', 'route' => 'admin.users.index'],
             ['label' => 'Xác thực công ty', 'icon' => 'building', 'route' => 'admin.companies.index', 'active' => ['admin.companies.*'], 'badge' => $adminBadges['companies'] ?? 0],
-            ['label' => 'Duyệt tin tuyển dụng', 'icon' => 'shield'],
+            ['label' => 'Tin tuyển dụng', 'icon' => 'shield', 'route' => 'admin.jobs.index', 'active' => ['admin.jobs.*']],
             ['label' => 'Bài viết & sự kiện', 'icon' => 'doc', 'route' => 'admin.posts.index', 'active' => ['admin.posts.*']],
             ['label' => 'Cộng đồng', 'icon' => 'chat', 'route' => 'admin.community.index', 'active' => ['admin.community.*'], 'badge' => $adminBadges['reports'] ?? 0],
             ['label' => 'Đơn mua gói', 'icon' => 'chart', 'route' => 'admin.orders.index', 'active' => ['admin.orders.*'], 'badge' => $adminBadges['orders'] ?? 0],
-        ],
-        'Hệ thống' => [
-            ['label' => 'Cài đặt', 'icon' => 'cog'],
         ],
     ];
 
@@ -152,7 +148,7 @@
                 </div>
             @endif
 
-            @if ($errors->has('company') || $errors->has('user'))
+            @if ($errors->hasAny(['company', 'user']))
                 <div class="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ $errors->first('company') ?: $errors->first('user') }}</div>
             @endif
 
